@@ -20,50 +20,50 @@ function _build_7_4_section(bars::Int, k_pat, s_pat, crash_pat, cymbal_type::Sym
     for bar in 0:(bars - 1)
         offset = bar * 7.0 
         
-        # Crashes (Lowered from 0.9 to 0.4)
+        # Crashes 
         for cr in crash_pat
             if bar == 0 || cr > 0.0
-                push!(crash_seq, (offset + cr, ScoreNote(crash_cymbal, 0.0, 1.0, 0.4)))
+                push!(crash_seq, (offset + cr, ScoreNote(crash_cymbal, 0.0, 1.0, 0.6)))
             end
         end
         
-        # Kick and Bass (Kick lowered to 0.6, Bass lowered to 0.6)
+        # Kick and Bass
         for kb in k_pat
-            push!(kick_seq, (offset + kb, ScoreNote(kick_drum, 34.0, 0.5, 0.6)))
+            push!(kick_seq, (offset + kb, ScoreNote(kick_drum, 34.0, 0.5, 0.8)))
             bass_midi = kb < 4.0 ? 40.0 : 38.0 
-            push!(bass_seq, (offset + kb, ScoreNote(synth_bass, bass_midi, 0.5, 0.6))) 
+            push!(bass_seq, (offset + kb, ScoreNote(synth_bass, bass_midi, 0.5, 0.8))) 
         end
         
-        # Snare (Lowered from 1.0 to 0.5, rolls lowered to 0.3)
+        # Snare
         for sb in s_pat
-            dyn = length(s_pat) > 4 ? 0.3 : 0.5
+            dyn = length(s_pat) > 4 ? 0.5 : 0.8
             push!(snare_seq, (offset + sb, ScoreNote(snare_drum, 0.0, 0.5, dyn)))
         end
         
-        # Cymbals / Toms (All lowered significantly to sit in the background)
+        # Cymbals / Toms
         for cb in c_pat
             if cymbal_type == :closed
-                push!(hat_c_seq, (offset + cb, ScoreNote(hihat_closed, 0.0, 0.5, 0.25)))
+                push!(hat_c_seq, (offset + cb, ScoreNote(hihat_closed, 0.0, 0.5, 0.5)))
             elseif cymbal_type == :open
-                push!(hat_o_seq, (offset + cb, ScoreNote(hihat_open, 0.0, 0.5, 0.3)))
+                push!(hat_o_seq, (offset + cb, ScoreNote(hihat_open, 0.0, 0.5, 0.6)))
             elseif cymbal_type == :ride
-                push!(ride_seq, (offset + cb, ScoreNote(ride_cymbal, 0.0, 0.5, 0.35)))
+                push!(ride_seq, (offset + cb, ScoreNote(ride_cymbal, 0.0, 0.5, 0.6)))
             elseif cymbal_type == :toms
                 if cb % 2 == 0
-                    push!(tom_f_seq, (offset + cb, ScoreNote(tom_floor, 0.0, 0.5, 0.45)))
+                    push!(tom_f_seq, (offset + cb, ScoreNote(tom_floor, 0.0, 0.5, 0.7)))
                 else
-                    push!(tom_h_seq, (offset + cb, ScoreNote(tom_high, 0.0, 0.5, 0.45)))
+                    push!(tom_h_seq, (offset + cb, ScoreNote(tom_high, 0.0, 0.5, 0.7)))
                 end
             end
         end
         
-        # Standard 3rd Bar Fill (Dynamics lowered across the board)
+        # Standard 3rd Bar Fill 
         if add_fill && bar == 2 && bars == 3
-            push!(snare_seq, (offset + 5.0, ScoreNote(snare_drum, 0.0, 0.5, 0.4)))
-            push!(tom_h_seq, (offset + 5+T1, ScoreNote(tom_high, 0.0, 0.5, 0.45)))
-            push!(tom_f_seq, (offset + 5+T2, ScoreNote(tom_floor, 0.0, 0.5, 0.5)))
-            push!(snare_seq, (offset + 6.0, ScoreNote(snare_drum, 0.0, 0.5, 0.5)))
-            push!(crash_seq, (offset + 6.9, ScoreNote(crash_cymbal, 0.0, 1.0, 0.4))) 
+            push!(snare_seq, (offset + 5.0, ScoreNote(snare_drum, 0.0, 0.5, 0.7)))
+            push!(tom_h_seq, (offset + 5+T1, ScoreNote(tom_high, 0.0, 0.5, 0.7)))
+            push!(tom_f_seq, (offset + 5+T2, ScoreNote(tom_floor, 0.0, 0.5, 0.8)))
+            push!(snare_seq, (offset + 6.0, ScoreNote(snare_drum, 0.0, 0.5, 0.9)))
+            push!(crash_seq, (offset + 6.9, ScoreNote(crash_cymbal, 0.0, 1.0, 0.6))) 
         end
     end
 
@@ -79,7 +79,8 @@ function _build_7_4_section(bars::Int, k_pat, s_pat, crash_pat, cymbal_type::Sym
     if !isempty(crash_seq) push!(phrases, (0.0, ScorePhrase(crash_cymbal, crash_seq))) end
     if !isempty(bass_seq) push!(phrases, (0.0, ScorePhrase(synth_bass, bass_seq))) end 
     
-    return ScoreComposition(phrases, [])
+    # MIXER: Turn the entire grouped rhythm bus down to 50% volume
+    return ScoreComposition(phrases, [], 0.5)
 end
 
 

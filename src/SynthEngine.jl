@@ -1,3 +1,5 @@
+# src/SynthEngine.jl
+
 module SynthEngine
 
 using WAV
@@ -5,14 +7,12 @@ using WAV
 export Harmonic, Oscillator, Envelope, Instrument, Note, Phrase, Modulation, Composition, Song, TempoTrack, TempoChange, ScorePhrase, ScoreNote, ScoreComposition, translate, AbstractScoreElement
 export compile_song, render, beat_to_sec
 
-# --- Abstract Types ---
 abstract type AbstractWaveform end
 abstract type AbstractInstrument end
 abstract type AbstractModulation end
 abstract type AbstractMusicalElement end
 abstract type AbstractScoreElement end
 
-# --- Core Components ---
 struct Harmonic
     ratio::Float64
     amplitude::Float64
@@ -26,7 +26,7 @@ end
 
 struct Envelope
     attack_time::Float64
-    decay_time::Float64
+    decay_time::Float64 # Now acts as a true "Release" tail
 end
 
 struct Instrument <: AbstractInstrument
@@ -34,12 +34,36 @@ struct Instrument <: AbstractInstrument
     oscillator::Oscillator
     envelope::Envelope
     is_percussion::Bool
+    volume::Float64 
+
+    function Instrument(name::String, osc::Oscillator, env::Envelope, is_perc::Bool, user_vol::Float64=1.0)
+        test_freq = is_perc ? 100.0 : 440.0
+        sr = 44100
+        N = floor(Int, 0.1 * sr)
+        t_arr = range(0, stop=0.1, length=N)
+        
+        sum_sq = 0.0
+        for t in t_arr
+            val = osc.wave_func(t, test_freq)
+            for h in osc.harmonics
+                val += h.amplitude * osc.wave_func(t, test_freq * h.ratio)
+            end
+            if osc.noise_amp > 0
+                val += (rand() * 2.0 - 1.0) * osc.noise_amp
+            end
+            sum_sq += val^2
+        end
+        
+        rms = sqrt(sum_sq / N)
+        target_rms = 0.2
+        compensation = rms > 0 ? (target_rms / rms) : 1.0
+        new(name, osc, env, is_perc, user_vol * compensation)
+    end
 end
 
-# --- Musical Elements ---
 struct Note <: AbstractMusicalElement
     instrument::Instrument
-    midi::Float64      # <-- Changed to MIDI
+    midi::Float64      
     duration::Float64 
     dynamic::Float64  
 end
@@ -47,7 +71,9 @@ end
 struct Phrase <: AbstractMusicalElement
     instrument::Instrument
     sequence::Vector{Tuple{Float64, Note}}
+    volume::Float64
 end
+Phrase(i, s) = Phrase(i, s, 1.0)
 
 struct Modulation <: AbstractModulation
     target::Symbol
@@ -57,32 +83,33 @@ end
 struct Composition <: AbstractMusicalElement
     elements::Vector{Tuple{Float64, AbstractMusicalElement}}
     modulations::Vector{Modulation}
+    volume::Float64
 end
+Composition(e, m) = Composition(e, m, 1.0)
 
 const Song = Composition
 
-# --- Rendering Engine ---
-
-# 1. Render a single Note
+# --- True Synth Rendering Engine ---
 function render(note::Note, sr::Int; mod_dict=Dict{Symbol, Function}())
     inst = note.instrument
     env = inst.envelope
     
-    actual_duration = note.duration
+    # NEW: True Gate + Release Model
     if inst.is_percussion
-        max_perc_dur = env.attack_time + env.decay_time
-        actual_duration = min(note.duration, max_perc_dur)
+        gate_time = env.attack_time
+        total_duration = env.attack_time + env.decay_time
+    else
+        gate_time = note.duration
+        total_duration = gate_time + env.decay_time # Buffer allows the release tail to ring out
     end
     
-    N = floor(Int, actual_duration * sr)
+    N = floor(Int, total_duration * sr)
     if N == 0 return Float64[] end
-    t_arr = range(0, stop=actual_duration, length=N)
+    t_arr = range(0, stop=total_duration, length=N)
     audio = zeros(Float64, N)
     
     dyn_mod = get(mod_dict, :dynamic, t -> 1.0)
     freq_mod = get(mod_dict, :freq, t -> 1.0)
-    
-    # MIDI to Frequency conversion
     base_freq = 440.0 * (2.0 ^ ((note.midi - 69.0) / 12.0))
     
     for (i, t) in enumerate(t_arr)
@@ -97,52 +124,87 @@ function render(note::Note, sr::Int; mod_dict=Dict{Symbol, Function}())
             sample += (rand() * 2.0 - 1.0) * inst.oscillator.noise_amp
         end
         
-        env_mult = 1.0
-        if t < env.attack_time
-            env_mult = t / env.attack_time
-        elseif t > actual_duration - env.decay_time
-            time_in_decay = t - (actual_duration - env.decay_time)
-            env_mult = max(0.0, 1.0 - (time_in_decay / env.decay_time))
+        # Proper ADSR State Machine
+        env_mult = 0.0
+        if inst.is_percussion
+            if t <= env.attack_time
+                env_mult = env.attack_time > 0 ? t / env.attack_time : 1.0
+            else
+                time_in_release = t - env.attack_time
+                env_mult = max(0.0, 1.0 - (time_in_release / env.decay_time))
+            end
+        else
+            if t <= gate_time
+                # Attack phase and Sustain phase (Stays at 100% volume!)
+                if t < env.attack_time
+                    env_mult = env.attack_time > 0 ? t / env.attack_time : 1.0
+                else
+                    env_mult = 1.0
+                end
+            else
+                # Release phase: Gracefully fade out ONLY after the gate closes
+                release_start_vol = gate_time < env.attack_time ? (gate_time / env.attack_time) : 1.0
+                time_in_release = t - gate_time
+                env_mult = max(0.0, release_start_vol * (1.0 - (time_in_release / env.decay_time)))
+            end
         end
+        
         audio[i] = sample * env_mult * current_dyn
     end
     
-    return audio
+    return audio .* inst.volume 
 end
 
-# 2. Render a Phrase
 function render(phrase::Phrase, sr::Int; mod_dict=Dict{Symbol, Function}())
     if isempty(phrase.sequence) return Float64[] end
     seq = sort(phrase.sequence, by = x -> x[1])
     
-    last_start, last_note = seq[end]
-    total_duration = last_start + last_note.duration
+    # Safely size the phrase buffer to accommodate the final note's release tail
+    total_duration = 0.0
+    for (st, n) in seq
+        gate = n.instrument.is_percussion ? n.instrument.envelope.attack_time : n.duration
+        
+        # Calculate monophonic cutoff for buffer sizing
+        idx = findfirst(x -> x == (st, n), seq)
+        if !n.instrument.is_percussion && idx < length(seq)
+            next_start = seq[idx+1][1]
+            if st + gate > next_start
+                gate = next_start - st
+            end
+        end
+        dur = gate + n.instrument.envelope.decay_time
+        total_duration = max(total_duration, st + dur)
+    end
+    
     total_samples = ceil(Int, total_duration * sr)
     phrase_audio = zeros(Float64, total_samples)
     
     for i in 1:length(seq)
         start_t, note = seq[i]
-        actual_dur = note.duration
+        gate_time = note.duration
         
+        # Monophonic Cutoff (Triggers the Release tail early)
         if i < length(seq)
             next_start = seq[i+1][1]
-            if start_t + actual_dur > next_start
-                actual_dur = next_start - start_t
+            if start_t + gate_time > next_start
+                gate_time = next_start - start_t
             end
         end
         
-        trunc_note = Note(note.instrument, note.midi, actual_dur, note.dynamic)
+        trunc_note = Note(note.instrument, note.midi, gate_time, note.dynamic)
         note_audio = render(trunc_note, sr; mod_dict=mod_dict)
         
         start_idx = max(1, floor(Int, start_t * sr) + 1)
         end_idx = start_idx + length(note_audio) - 1
-        phrase_audio[start_idx:end_idx] .= note_audio
+        
+        # Mixing instead of overwriting allows the release tail of Note 1 
+        # to smoothly crossfade into the attack of Note 2!
+        phrase_audio[start_idx:end_idx] .+= note_audio
     end
     
-    return phrase_audio
+    return phrase_audio .* phrase.volume
 end
 
-# 3. Render a Composition
 function render(comp::Composition, sr::Int; mod_dict=Dict{Symbol, Function}())
     if isempty(comp.elements) return Float64[] end
     
@@ -175,20 +237,20 @@ function render(comp::Composition, sr::Int; mod_dict=Dict{Symbol, Function}())
         comp_audio[start_idx:end_idx] .+= audio
     end
     
-    return comp_audio
+    return comp_audio .* comp.volume
 end
 
-# --- Exporter ---
 function compile_song(song::Song, filename::String; sample_rate=44100)
     println("Compiling song...")
     audio_data = render(song, sample_rate)
-    peak = maximum(abs.(audio_data))
-    if peak > 0 audio_data ./= peak end
+    
+    master_gain = 1.2
+    audio_data .= tanh.(audio_data .* master_gain)
+    
     wavwrite(audio_data, filename, Fs=sample_rate)
     println("Saved to $filename")
 end
 
-# --- Score & Tempo Layer ---
 struct TempoChange
     beat::Float64
     bpm::Float64
@@ -220,7 +282,7 @@ end
 
 struct ScoreNote <: AbstractScoreElement
     instrument::Instrument
-    midi::Float64      # <-- Changed to MIDI
+    midi::Float64      
     duration_beats::Float64 
     dynamic::Float64  
 end
@@ -228,12 +290,16 @@ end
 struct ScorePhrase <: AbstractScoreElement
     instrument::Instrument
     sequence::Vector{Tuple{Float64, ScoreNote}}
+    volume::Float64 
 end
+ScorePhrase(i, s) = ScorePhrase(i, s, 1.0)
 
 struct ScoreComposition <: AbstractScoreElement
     elements::Vector{Tuple{Float64, AbstractScoreElement}}
     modulations::Vector{Modulation}
+    volume::Float64 
 end
+ScoreComposition(e, m) = ScoreComposition(e, m, 1.0)
 
 function translate(note::ScoreNote, track::TempoTrack, start_beat::Float64)
     start_sec = beat_to_sec(start_beat, track)
@@ -249,7 +315,7 @@ function translate(phrase::ScorePhrase, track::TempoTrack, phrase_start_beat::Fl
         note_start_sec = beat_to_sec(absolute_beat, track) - phrase_start_sec
         push!(time_sequence, (note_start_sec, translate(note, track, absolute_beat)))
     end
-    return Phrase(phrase.instrument, time_sequence)
+    return Phrase(phrase.instrument, time_sequence, phrase.volume) 
 end
 
 function translate(comp::ScoreComposition, track::TempoTrack, comp_start_beat::Float64=0.0)
@@ -260,7 +326,7 @@ function translate(comp::ScoreComposition, track::TempoTrack, comp_start_beat::F
         el_start_sec = beat_to_sec(absolute_beat, track) - comp_start_sec
         push!(time_elements, (el_start_sec, translate(element, track, absolute_beat)))
     end
-    return Composition(time_elements, comp.modulations)
+    return Composition(time_elements, comp.modulations, comp.volume) 
 end
 
 end # module
