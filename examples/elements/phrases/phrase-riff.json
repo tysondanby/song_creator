@@ -1,0 +1,61 @@
+{
+  "body": {
+    "instrument": "electric_bass",
+    "notes": [
+      {
+        "d": 1.0,
+        "p": "E2",
+        "t": 0.0,
+        "v": 0.9
+      },
+      {
+        "d": 0.5,
+        "p": "G2",
+        "t": 2.5,
+        "v": 0.7
+      },
+      {
+        "d": 1.5,
+        "p": "A2",
+        "t": 4.0,
+        "v": 0.8
+      },
+      {
+        "d": 1.5,
+        "p": "B2",
+        "t": 5.5,
+        "v": 0.75
+      }
+    ]
+  },
+  "context": [],
+  "created": "2026-11-14T04:10:58Z",
+  "format": "synthengine-element",
+  "generated_by": {},
+  "id": "phrase-riff",
+  "key": {
+    "mode": "aeolian",
+    "root": "E"
+  },
+  "kind": "phrase",
+  "name": "Bass riff",
+  "style_prompt": "",
+  "timing": {
+    "length_beats": 7.0,
+    "meter": [
+      {
+        "bar": 1,
+        "den": 4,
+        "num": 7
+      }
+    ],
+    "tempo": [
+      {
+        "beat": 0.0,
+        "bpm": 118.0,
+        "ramp": false
+      }
+    ]
+  },
+  "version": 1
+}

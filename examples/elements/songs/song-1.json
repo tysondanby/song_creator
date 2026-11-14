@@ -1,0 +1,47 @@
+{
+  "body": {
+    "form": "ABA",
+    "sections": [
+      {
+        "label": "Verse",
+        "ref": "verse-1",
+        "repeat": 2
+      },
+      {
+        "label": "Fill",
+        "ref": "connective-fill"
+      },
+      {
+        "label": "Chorus",
+        "ref": "chorus-1"
+      }
+    ]
+  },
+  "context": [],
+  "created": "2026-11-14T04:10:59Z",
+  "format": "synthengine-element",
+  "generated_by": {},
+  "id": "song-1",
+  "key": null,
+  "kind": "song",
+  "name": "Tiny song",
+  "style_prompt": "",
+  "timing": {
+    "length_beats": null,
+    "meter": [
+      {
+        "bar": 1,
+        "den": 4,
+        "num": 7
+      }
+    ],
+    "tempo": [
+      {
+        "beat": 0.0,
+        "bpm": 118.0,
+        "ramp": false
+      }
+    ]
+  },
+  "version": 1
+}

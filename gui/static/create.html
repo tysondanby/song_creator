@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Song Studio — Create</title>
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="create.css">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 16 16%22%3E%3Cpath d=%22M1 9 Q4 1 6 8 T11 8 T15 6%22 fill=%22none%22 stroke=%22%23e2552d%22 stroke-width=%222%22/%3E%3C/svg%3E">
+</head>
+<body class="ss">
+<header id="topbar">
+  <div class="brand">Song <span>Studio</span></div>
+  <div class="group">
+    <span class="muted">Project:</span> <strong id="folder-name">—</strong>
+    <button id="btn-folder">Change folder…</button>
+  </div>
+  <div class="group right">
+    <a class="btn" href="index.html" title="Edit projects by hand in the studio">Studio ↗</a>
+    <button id="btn-settings">Settings</button>
+    <button id="btn-quit" title="Stop the Song Studio server">Quit</button>
+  </div>
+</header>
+<div id="banner" class="banner" hidden></div>
+
+<main id="ss-main">
+  <section class="panel" id="create-panel">
+    <h2>1 · What to create</h2>
+    <div id="kinds" class="kinds"></div>
+
+    <h2>2 · Context <span class="muted">(optional)</span></h2>
+    <div id="ctx-chips" class="chips"></div>
+    <div class="row">
+      <select id="ctx-add"><option value="">Add from project library…</option></select>
+      <label class="btn filebtn">Upload .json…<input type="file" id="ctx-file" accept=".json,application/json" multiple hidden></label>
+    </div>
+
+    <h2>3 · Style prompt</h2>
+    <textarea id="style" rows="5" placeholder="Describe the music, and what to do with the context. e.g. “Dark, driving 7/4 bass line that locks with the groove; sparse, a little unusual.”"></textarea>
+    <details>
+      <summary>Options</summary>
+      <div class="opts">
+        <label>Tempo (BPM) <input type="number" id="o-bpm" min="20" max="400" placeholder="auto"></label>
+        <label>Meter <input type="number" id="o-num" min="1" max="32" placeholder="n"> / <input type="number" id="o-den" min="1" max="16" placeholder="d"></label>
+        <label>Key <input type="text" id="o-key" size="3" placeholder="E"> <input type="text" id="o-mode" size="10" placeholder="aeolian"></label>
+        <label>Bars <input type="number" id="o-bars" min="1" max="64" placeholder="auto"></label>
+        <label>Instrument <select id="o-inst"><option value="">auto</option></select></label>
+      </div>
+    </details>
+
+    <h2>4 · Generate</h2>
+    <div class="row">
+      <label>Options to generate <input type="number" id="n-out" min="2" max="5" value="3"></label>
+      <button id="btn-generate" class="primary">Generate</button>
+      <button id="btn-cancel" hidden>Cancel</button>
+    </div>
+    <div id="status" class="status"></div>
+  </section>
+
+  <section class="panel" id="results-panel">
+    <h2>Results</h2>
+    <p class="muted" id="results-empty">Generated options appear here. Nothing is saved until you press <em>Save</em>.</p>
+    <div id="results"></div>
+    <div class="row"><button id="btn-save-selected" class="primary" hidden>Save selected</button><span id="save-msg" class="muted"></span></div>
+  </section>
+
+  <aside class="panel" id="library-panel">
+    <h2>Library</h2>
+    <input type="search" id="lib-filter" placeholder="Search…">
+    <div id="library"></div>
+  </aside>
+</main>
+
+<div id="modal-bg" class="modal-bg" hidden>
+  <div class="modal" id="folder-modal" hidden>
+    <h2>Choose a project folder</h2>
+    <p class="muted">Everything you save (rhythms, phrases, songs…) goes in this folder.</p>
+    <div id="recent" class="chips"></div>
+    <div class="row"><input type="text" id="folder-path" placeholder="/path/to/my-song-project" style="flex:1"></div>
+    <div id="browser" class="browser"></div>
+    <div id="folder-err" class="err"></div>
+    <div class="row">
+      <button id="folder-open" class="primary">Open project</button>
+      <button id="folder-create">Create project here</button>
+      <button id="folder-cancel">Cancel</button>
+    </div>
+  </div>
+  <div class="modal" id="settings-modal" hidden>
+    <h2>Settings</h2>
+    <label>AI provider
+      <select id="s-provider"><option value="claude_cli">Claude CLI (Haiku)</option><option value="local_llm">Local LLM (OpenAI-compatible)</option></select></label>
+    <label>Claude model <input type="text" id="s-model" value="haiku" size="14"></label>
+    <label>Local server URL <input type="text" id="s-url" size="30"></label>
+    <label>Local model <input type="text" id="s-local-model" size="20"></label>
+    <div id="s-result" class="muted"></div>
+    <div class="row"><button id="s-test">Test connection</button><button id="s-save" class="primary">Save</button><button id="s-close">Close</button></div>
+  </div>
+</div>
+<script src="create.js"></script>
+</body>
+</html>

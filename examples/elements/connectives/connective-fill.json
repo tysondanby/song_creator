@@ -1,0 +1,74 @@
+{
+  "body": {
+    "role": "fill",
+    "tracks": [
+      {
+        "instrument": "snare_drum",
+        "notes": [
+          {
+            "d": 0.2,
+            "t": 0.0,
+            "v": 0.5
+          },
+          {
+            "d": 0.2,
+            "t": 0.5,
+            "v": 0.5625
+          },
+          {
+            "d": 0.2,
+            "t": 1.0,
+            "v": 0.625
+          },
+          {
+            "d": 0.2,
+            "t": 1.5,
+            "v": 0.6875
+          },
+          {
+            "d": 0.2,
+            "t": 2.0,
+            "v": 0.75
+          },
+          {
+            "d": 0.2,
+            "t": 2.5,
+            "v": 0.8125
+          },
+          {
+            "d": 0.2,
+            "t": 3.0,
+            "v": 0.875
+          }
+        ]
+      }
+    ]
+  },
+  "context": [],
+  "created": "2026-11-14T04:10:59Z",
+  "format": "synthengine-element",
+  "generated_by": {},
+  "id": "connective-fill",
+  "key": null,
+  "kind": "connective",
+  "name": "Snare fill",
+  "style_prompt": "",
+  "timing": {
+    "length_beats": 3.5,
+    "meter": [
+      {
+        "bar": 1,
+        "den": 4,
+        "num": 7
+      }
+    ],
+    "tempo": [
+      {
+        "beat": 0.0,
+        "bpm": 118.0,
+        "ramp": false
+      }
+    ]
+  },
+  "version": 1
+}

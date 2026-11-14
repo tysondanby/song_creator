@@ -1,0 +1,77 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      references:
+        description: "Also fetch the reference recordings and build the comparison report"
+        type: boolean
+        default: false
+
+jobs:
+  test:
+    name: Engine tests (Julia ${{ matrix.julia }})
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        julia: ["1.12"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: julia-actions/setup-julia@v2
+        with:
+          version: ${{ matrix.julia }}
+      - uses: julia-actions/cache@v2
+      - uses: julia-actions/julia-buildpkg@v1
+      - name: Run tests (renders every instrument × profile)
+        run: julia --project -t auto -e 'using Pkg; Pkg.test()'
+      - name: Upload rendered samples
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: instrument-samples
+          path: test/output/
+          retention-days: 14
+
+  gui:
+    name: GUI server & front end
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: julia-actions/setup-julia@v2
+        with:
+          version: "1.12"
+      - uses: julia-actions/cache@v2
+      - name: Instantiate GUI environment
+        run: julia --project=gui -e 'using Pkg; Pkg.instantiate()'
+      - name: API smoke test
+        run: julia --project=gui -t auto gui/test_server.jl
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: JavaScript syntax check
+        run: node --check gui/static/app.js
+
+  references:
+    name: Reference comparison report
+    if: github.event_name == 'workflow_dispatch' && inputs.references
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update && sudo apt-get install -y sox libsox-fmt-all
+      - uses: julia-actions/setup-julia@v2
+        with:
+          version: "1.12"
+      - uses: julia-actions/cache@v2
+      - run: julia --project=tools -e 'using Pkg; Pkg.instantiate()'
+      - run: julia --project=tools tools/fetch_references.jl
+      - run: julia --project=tools -t auto tools/compare_references.jl --plots --ab
+      - name: Reference tests against the real recordings
+        run: julia --project -t auto -e 'using Pkg; Pkg.test()'
+      - uses: actions/upload-artifact@v4
+        with:
+          name: reference-report
+          path: |
+            references/report/
+            test/output/references/

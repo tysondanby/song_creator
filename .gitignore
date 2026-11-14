@@ -1,0 +1,20 @@
+# Rendered audio and plots (regenerable)
+test/output/
+examples/output/
+gui/projects/*.wav
+*.wav
+*.aif
+*.aiff
+
+# Reference recordings cache (fetched by tools/fetch_references.jl, never committed)
+references/cache/
+
+# Julia
+*.jl.cov
+*.jl.mem
+/docs/build/
+references/report/
+
+# GUI user projects (examples/generate_gui_project.jl recreates the demo)
+gui/projects/*.json
+gui/.instantiated

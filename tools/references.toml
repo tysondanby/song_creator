@@ -1,0 +1,548 @@
+# Reference recordings used to fit and verify the instrument library.
+# Only URLs, licences, and how to cut each note are committed here; the audio is downloaded
+# by tools/fetch_references.jl into references/cache/ (gitignored) and never committed.
+#
+# Licences:
+#   uiowa-mis  — University of Iowa Electronic Music Studios, Musical Instrument Samples:
+#                "freely available ... may be downloaded and used for any projects, without
+#                restrictions" (https://theremin.music.uiowa.edu/MIS.html). OK for hybrid layers.
+#   cc0        — Sonic Pi sample pack (from freesound.org), Creative Commons 0 / public domain
+#                (https://github.com/sonic-pi-net/sonic-pi/blob/dev/etc/samples/README.md). OK for hybrid.
+#   cc-by-sa   — Wikimedia Commons, CC BY-SA 3.0 (attribution + share-alike). Used ONLY as
+#                analysis references, never inside rendered audio (IP restriction → synthesis only).
+#   cc0 (freesound) — single hand claps / shaker hits from freesound.org, Creative Commons 0
+#                (each sound page states CC0). Fetched as the site's public MP3 previews (lossy), so
+#                analysis only (`hybrid_ok = false`).
+#   cc-by      — NSynth dataset (Engel et al. 2017, "Neural Audio Synthesis of Musical Notes with
+#                WaveNet Autoencoders"), Google Magenta, CC BY 4.0
+#                (https://magenta.tensorflow.org/datasets/nsynth). 16 kHz single notes (held 3 s,
+#                released at 3 s). Used ONLY as analysis references (attribution licence, notes
+#                originate from commercial sample libraries) → synthesis only. `member` names the
+#                note inside the test-split archive; `bandlimit_hz` low-passes the synth to match.
+#
+# Fields: preset, profile (optional), midi (played pitch; 0 for unpitched), velocity (0–1),
+# url, licence, note (which note to cut out of a multi-note file, 1-based; default 1),
+# member (file inside a tar.gz archive at `url`), bandlimit_hz (reference sample-rate limit),
+# hybrid_ok (licence permits use as a sample layer).
+
+[piano_c4_mf]
+preset = "piano"
+midi = 60
+velocity = 0.6
+url = "https://theremin.music.uiowa.edu/sound files/MIS/Piano_Other/piano/Piano.mf.C4.aiff"
+licence = "uiowa-mis"
+hybrid_ok = true
+
+[piano_c4_ff]
+preset = "piano"
+midi = 60
+velocity = 1.0
+url = "https://theremin.music.uiowa.edu/sound files/MIS/Piano_Other/piano/Piano.ff.C4.aiff"
+licence = "uiowa-mis"
+hybrid_ok = true
+
+[piano_c4_pp]
+preset = "piano"
+midi = 60
+velocity = 0.3
+url = "https://theremin.music.uiowa.edu/sound files/MIS/Piano_Other/piano/Piano.pp.C4.aiff"
+licence = "uiowa-mis"
+hybrid_ok = true
+
+[piano_c2_mf]
+preset = "piano"
+midi = 36
+velocity = 0.6
+url = "https://theremin.music.uiowa.edu/sound files/MIS/Piano_Other/piano/Piano.mf.C2.aiff"
+licence = "uiowa-mis"
+hybrid_ok = true
+
+[piano_c6_mf]
+preset = "piano"
+midi = 84
+velocity = 0.6
+url = "https://theremin.music.uiowa.edu/sound files/MIS/Piano_Other/piano/Piano.mf.C6.aiff"
+licence = "uiowa-mis"
+hybrid_ok = true
+
+[guitar_e2_mf]
+preset = "acoustic_guitar"
+midi = 40
+velocity = 0.6
+url = "https://theremin.music.uiowa.edu/sound files/MIS/Piano_Other/guitar/Guitar.mf.sulE.E2B2.stereo.aif"
+note = 1
+licence = "uiowa-mis"
+hybrid_ok = true
+
+[guitar_f3_mf]
+preset = "acoustic_guitar"
+midi = 53
+velocity = 0.6
+url = "https://theremin.music.uiowa.edu/sound files/MIS/Piano_Other/guitar/Guitar.mf.sulA.C3B3.stereo.aif"
+note = 5
+licence = "uiowa-mis"
+hybrid_ok = true
+
+[violin_a4_ff]
+preset = "violin"
+midi = 69
+velocity = 1.0
+url = "https://theremin.music.uiowa.edu/sound files/MIS Pitches - 2014/Strings/Violin/Violin.arco.ff.sulA.A4.stereo.aif"
+licence = "uiowa-mis"
+hybrid_ok = true
+
+[violin_g3_ff]
+preset = "violin"
+midi = 55
+velocity = 1.0
+url = "https://theremin.music.uiowa.edu/sound files/MIS Pitches - 2014/Strings/Violin/Violin.arco.ff.sulG.G3.stereo.aif"
+licence = "uiowa-mis"
+hybrid_ok = true
+
+[cello_c3_ff]
+preset = "cello"
+midi = 48
+velocity = 1.0
+url = "https://theremin.music.uiowa.edu/sound files/MIS Pitches - 2014/Strings/Cello/Cello.arco.ff.sulC.C3.stereo.aif"
+licence = "uiowa-mis"
+hybrid_ok = true
+
+[trumpet_g4_mf]
+preset = "trumpet"
+midi = 67
+velocity = 0.6
+url = "https://theremin.music.uiowa.edu/sound files/MIS/Brass/Bbtrumpet/Trumpet.novib.mf.C4B4.aiff"
+note = 8
+licence = "uiowa-mis"
+hybrid_ok = true
+
+[trumpet_c5_ff]
+preset = "trumpet"
+midi = 72
+velocity = 1.0
+url = "https://theremin.music.uiowa.edu/sound files/MIS/Brass/Bbtrumpet/Trumpet.novib.ff.C5B5.aiff"
+note = 1
+licence = "uiowa-mis"
+hybrid_ok = true
+
+[trombone_f3_mf]
+preset = "trombone"
+midi = 53
+velocity = 0.6
+url = "https://theremin.music.uiowa.edu/sound files/MIS/Brass/tenortrombone/TenorTrombone.mf.C3B3.aiff"
+note = 6
+licence = "uiowa-mis"
+hybrid_ok = true
+
+[tuba_c2_mf]
+preset = "tuba"
+midi = 36
+velocity = 0.6
+url = "https://theremin.music.uiowa.edu/sound files/MIS/Brass/tuba/Tuba.mf.C2B2.aiff"
+note = 1
+licence = "uiowa-mis"
+hybrid_ok = true
+
+[flute_e5_ff]
+preset = "flute"
+midi = 76
+velocity = 1.0
+url = "https://theremin.music.uiowa.edu/sound files/MIS Pitches - 2014/Woodwinds/Flute/Flute.nonvib.ff.E5.stereo.aif"
+licence = "uiowa-mis"
+hybrid_ok = true
+
+[clarinet_d4_ff]
+preset = "clarinet"
+midi = 62
+velocity = 1.0
+url = "https://theremin.music.uiowa.edu/sound files/MIS Pitches - 2014/Woodwinds/Bb Clarinet/BbClarinet.ff.D4.stereo.aif"
+licence = "uiowa-mis"
+hybrid_ok = true
+
+[sax_gb4_ff]
+preset = "saxophone"
+midi = 66
+velocity = 1.0
+url = "https://theremin.music.uiowa.edu/sound files/MIS Pitches - 2014/Woodwinds/Eb Alto Saxophone/AltoSax.NoVib.ff.Gb4.stereo.aif"
+licence = "uiowa-mis"
+hybrid_ok = true
+
+[bells_c6_mf]
+preset = "bells"
+midi = 84
+velocity = 0.7
+url = "https://theremin.music.uiowa.edu/sound files/MIS/Percussion/Bells/bells.brass.C6B6.aif"
+note = 1
+licence = "uiowa-mis"
+hybrid_ok = true
+
+[crash_mf]
+preset = "crash_cymbal"
+midi = 0
+velocity = 0.7
+url = "https://theremin.music.uiowa.edu/sound files/MIS/Percussion/cymbals/suspended cymbals/stick/18crash.stick.normal.mf.aif"
+licence = "uiowa-mis"
+hybrid_ok = true
+
+[ride_mf]
+preset = "ride_cymbal"
+midi = 0
+velocity = 0.7
+url = "https://theremin.music.uiowa.edu/sound files/MIS/Percussion/cymbals/suspended cymbals/stick/21ride.stick.normal.mf.aif"
+licence = "uiowa-mis"
+hybrid_ok = true
+
+[ride_bell_mf]
+preset = "ride_cymbal"
+profile = "bell"
+midi = 0
+velocity = 0.7
+url = "https://theremin.music.uiowa.edu/sound files/MIS/Percussion/cymbals/suspended cymbals/stick/21ride.stick.bell.mf.aif"
+licence = "uiowa-mis"
+hybrid_ok = true
+
+[china_mf]
+preset = "china_cymbal"
+midi = 0
+velocity = 0.7
+url = "https://theremin.music.uiowa.edu/sound files/MIS/Percussion/cymbals/suspended cymbals/stick/20chinese.stick.normal.mf.aif"
+licence = "uiowa-mis"
+hybrid_ok = true
+
+[splash_mf]
+preset = "splash_cymbal"
+midi = 0
+velocity = 0.7
+url = "https://theremin.music.uiowa.edu/sound files/MIS/Percussion/cymbals/suspended cymbals/stick/splash.stick.normal.mf.aif"
+licence = "uiowa-mis"
+hybrid_ok = true
+
+[tambourine_mf]
+preset = "tambourine"
+midi = 0
+velocity = 0.7
+url = "https://theremin.music.uiowa.edu/sound files/MIS/Percussion/tambourines/tambourine1.normal.mf.aif"
+licence = "uiowa-mis"
+hybrid_ok = true
+
+[kick]
+preset = "kick_drum"
+midi = 0
+velocity = 0.9
+url = "https://raw.githubusercontent.com/sonic-pi-net/sonic-pi/dev/etc/samples/drum_bass_hard.flac"
+licence = "cc0"
+hybrid_ok = true
+
+[kick_soft]
+preset = "kick_drum"
+midi = 0
+velocity = 0.45
+url = "https://raw.githubusercontent.com/sonic-pi-net/sonic-pi/dev/etc/samples/drum_bass_soft.flac"
+licence = "cc0"
+hybrid_ok = true
+
+[snare]
+preset = "snare_drum"
+midi = 0
+velocity = 0.9
+url = "https://raw.githubusercontent.com/sonic-pi-net/sonic-pi/dev/etc/samples/drum_snare_hard.flac"
+licence = "cc0"
+hybrid_ok = true
+
+[snare_soft]
+preset = "snare_drum"
+midi = 0
+velocity = 0.45
+url = "https://raw.githubusercontent.com/sonic-pi-net/sonic-pi/dev/etc/samples/drum_snare_soft.flac"
+licence = "cc0"
+hybrid_ok = true
+
+[hihat_closed]
+preset = "hihat_closed"
+midi = 0
+velocity = 0.7
+url = "https://raw.githubusercontent.com/sonic-pi-net/sonic-pi/dev/etc/samples/drum_cymbal_closed.flac"
+licence = "cc0"
+hybrid_ok = true
+
+[hihat_open]
+preset = "hihat_closed"
+profile = "open"
+midi = 0
+velocity = 0.7
+url = "https://raw.githubusercontent.com/sonic-pi-net/sonic-pi/dev/etc/samples/drum_cymbal_open.flac"
+licence = "cc0"
+hybrid_ok = true
+
+[hihat_pedal]
+preset = "hihat_closed"
+profile = "pedal"
+midi = 0
+velocity = 0.7
+url = "https://raw.githubusercontent.com/sonic-pi-net/sonic-pi/dev/etc/samples/drum_cymbal_pedal.flac"
+licence = "cc0"
+hybrid_ok = true
+
+[crash]
+preset = "crash_cymbal"
+midi = 0
+velocity = 0.9
+url = "https://raw.githubusercontent.com/sonic-pi-net/sonic-pi/dev/etc/samples/drum_cymbal_hard.flac"
+licence = "cc0"
+hybrid_ok = true
+
+[splash]
+preset = "splash_cymbal"
+midi = 0
+velocity = 0.9
+url = "https://raw.githubusercontent.com/sonic-pi-net/sonic-pi/dev/etc/samples/drum_splash_hard.flac"
+licence = "cc0"
+hybrid_ok = true
+
+[tom_high]
+preset = "tom_high"
+midi = 0
+velocity = 0.9
+url = "https://raw.githubusercontent.com/sonic-pi-net/sonic-pi/dev/etc/samples/drum_tom_hi_hard.flac"
+licence = "cc0"
+hybrid_ok = true
+
+[tom_mid]
+preset = "tom_mid"
+midi = 0
+velocity = 0.9
+url = "https://raw.githubusercontent.com/sonic-pi-net/sonic-pi/dev/etc/samples/drum_tom_mid_hard.flac"
+licence = "cc0"
+hybrid_ok = true
+
+[tom_floor]
+preset = "tom_floor"
+midi = 0
+velocity = 0.9
+url = "https://raw.githubusercontent.com/sonic-pi-net/sonic-pi/dev/etc/samples/drum_tom_lo_hard.flac"
+licence = "cc0"
+hybrid_ok = true
+
+[cowbell]
+preset = "cowbell"
+midi = 0
+velocity = 0.8
+url = "https://raw.githubusercontent.com/sonic-pi-net/sonic-pi/dev/etc/samples/drum_cowbell.flac"
+licence = "cc0"
+hybrid_ok = true
+
+[snare_rim]
+preset = "snare_drum"
+profile = "rimshot"
+midi = 0
+velocity = 0.9
+url = "https://upload.wikimedia.org/wikipedia/commons/5/51/Snare_drum_rim.ogg"
+licence = "cc-by-sa"
+hybrid_ok = false
+
+
+[oboe_a4_ff]
+preset = "oboe"
+midi = 69
+velocity = 1.0
+url = "https://theremin.music.uiowa.edu/sound files/MIS Pitches - 2014/Woodwinds/Oboe/Oboe.ff.A4.stereo.aif"
+licence = "uiowa-mis"
+hybrid_ok = true
+
+[bassoon_a2_ff]
+preset = "bassoon"
+midi = 45
+velocity = 1.0
+url = "https://theremin.music.uiowa.edu/sound files/MIS Pitches - 2014/Woodwinds/Bassoon/Bassoon.ff.A2.stereo.aif"
+licence = "uiowa-mis"
+hybrid_ok = true
+
+[horn_f4_mf]
+preset = "french_horn"
+midi = 65
+velocity = 0.6
+url = "https://theremin.music.uiowa.edu/sound files/MIS/Brass/frenchhorn/Horn.mf.C4B4.aiff"
+licence = "uiowa-mis"
+hybrid_ok = true
+
+# Spoken IPA vowels (Wikimedia Commons, CC BY-SA 3.0 — analysis only), compared with the tenor's
+# vowel profiles. Speech glides in pitch, so only envelope features are compared (`midi = 0`) while
+# the synth sings at a typical speaking pitch (`play_midi`).
+[vowel_a]
+preset = "tenor"
+profile = "A"
+midi = 0
+play_midi = 50
+velocity = 0.7
+url = "https://upload.wikimedia.org/wikipedia/commons/6/65/Open_front_unrounded_vowel.ogg"
+licence = "cc-by-sa"
+hybrid_ok = false
+
+[vowel_i]
+preset = "tenor"
+profile = "I"
+midi = 0
+play_midi = 50
+velocity = 0.7
+url = "https://upload.wikimedia.org/wikipedia/commons/9/91/Close_front_unrounded_vowel.ogg"
+licence = "cc-by-sa"
+hybrid_ok = false
+
+[vowel_u]
+preset = "tenor"
+profile = "U"
+midi = 0
+play_midi = 50
+velocity = 0.7
+url = "https://upload.wikimedia.org/wikipedia/commons/5/5d/Close_back_rounded_vowel.ogg"
+licence = "cc-by-sa"
+hybrid_ok = false
+
+[vowel_o]
+preset = "tenor"
+profile = "O"
+midi = 0
+play_midi = 50
+velocity = 0.7
+url = "https://upload.wikimedia.org/wikipedia/commons/8/84/Close-mid_back_rounded_vowel.ogg"
+licence = "cc-by-sa"
+hybrid_ok = false
+
+[vowel_e]
+preset = "tenor"
+profile = "E"
+midi = 0
+play_midi = 50
+velocity = 0.7
+url = "https://upload.wikimedia.org/wikipedia/commons/6/6c/Close-mid_front_unrounded_vowel.ogg"
+licence = "cc-by-sa"
+hybrid_ok = false
+
+
+# --- NSynth (cc-by, analysis only): electric guitar, electric bass, organ (8′ 4′ 2⅔′ flute registration)
+
+[egtr_e3_mf]
+preset = "electric_guitar"
+midi = 52
+velocity = 0.6
+url = "http://download.magenta.tensorflow.org/datasets/nsynth/nsynth-test.jsonwav.tar.gz"
+member = "nsynth-test/audio/guitar_electronic_028-052-075.wav"
+bandlimit_hz = 7600.0
+licence = "cc-by"
+hybrid_ok = false
+
+[egtr_c4_mf]
+preset = "electric_guitar"
+midi = 60
+velocity = 0.6
+url = "http://download.magenta.tensorflow.org/datasets/nsynth/nsynth-test.jsonwav.tar.gz"
+member = "nsynth-test/audio/guitar_electronic_028-060-075.wav"
+bandlimit_hz = 7600.0
+licence = "cc-by"
+hybrid_ok = false
+
+[ebass_e2_f]
+preset = "electric_bass"
+midi = 40
+velocity = 0.8
+url = "http://download.magenta.tensorflow.org/datasets/nsynth/nsynth-test.jsonwav.tar.gz"
+member = "nsynth-test/audio/bass_electronic_018-040-100.wav"
+bandlimit_hz = 7600.0
+licence = "cc-by"
+hybrid_ok = false
+
+[ebass_a2_mf]
+preset = "electric_bass"
+midi = 45
+velocity = 0.6
+url = "http://download.magenta.tensorflow.org/datasets/nsynth/nsynth-test.jsonwav.tar.gz"
+member = "nsynth-test/audio/bass_electronic_018-045-075.wav"
+bandlimit_hz = 7600.0
+licence = "cc-by"
+hybrid_ok = false
+
+[organ_c4_flute]
+preset = "organ"
+profile = "flute"
+midi = 60
+velocity = 0.8
+url = "http://download.magenta.tensorflow.org/datasets/nsynth/nsynth-test.jsonwav.tar.gz"
+member = "nsynth-test/audio/organ_electronic_001-060-100.wav"
+bandlimit_hz = 7600.0
+licence = "cc-by"
+hybrid_ok = false
+
+[organ_f4_flute]
+preset = "organ"
+profile = "flute"
+midi = 65
+velocity = 0.8
+url = "http://download.magenta.tensorflow.org/datasets/nsynth/nsynth-test.jsonwav.tar.gz"
+member = "nsynth-test/audio/organ_electronic_001-065-100.wav"
+bandlimit_hz = 7600.0
+licence = "cc-by"
+hybrid_ok = false
+
+# --- freesound.org CC0 (analysis only, lossy previews): hand clap, egg shaker
+
+[clap_1]
+preset = "clap"
+midi = 0
+velocity = 0.8
+url = "https://cdn.freesound.org/previews/463/463686_9743808-hq.mp3"
+page = "https://freesound.org/people/Landau00/sounds/463686/"
+licence = "cc0"
+hybrid_ok = false
+
+[clap_2]
+preset = "clap"
+midi = 0
+velocity = 0.8
+url = "https://cdn.freesound.org/previews/561/561089_12517458-hq.mp3"
+page = "https://freesound.org/people/Sorinious_Genious/sounds/561089/"
+licence = "cc0"
+hybrid_ok = false
+
+[shaker_1]
+preset = "shaker"
+midi = 0
+velocity = 0.8
+url = "https://cdn.freesound.org/previews/388/388693_14360-hq.mp3"
+page = "https://freesound.org/people/totalcult/sounds/388693/"
+licence = "cc0"
+hybrid_ok = false
+
+[shaker_2]
+preset = "shaker"
+midi = 0
+velocity = 0.8
+url = "https://cdn.freesound.org/previews/276/276564_4459226-hq.mp3"
+page = "https://freesound.org/people/Sycopation/sounds/276564/"
+licence = "cc0"
+hybrid_ok = false
+
+
+# --- NSynth synthetic (cc-by, analysis only): a filtered analog-style synth bass. (NSynth's free splits
+#     have no synth-lead or pad patch resembling ours; their only sustained synth, flute_synthetic_000,
+#     is a dull flute-like tone — fitting the bright saw lead to it would just replace the patch.)
+
+[synthbass_e2]
+preset = "synth_bass"
+midi = 40
+velocity = 0.8
+url = "http://download.magenta.tensorflow.org/datasets/nsynth/nsynth-test.jsonwav.tar.gz"
+member = "nsynth-test/audio/bass_synthetic_068-040-100.wav"
+bandlimit_hz = 7600.0
+licence = "cc-by"
+hybrid_ok = false
+
+[synthbass_a2]
+preset = "synth_bass"
+midi = 45
+velocity = 0.8
+url = "http://download.magenta.tensorflow.org/datasets/nsynth/nsynth-test.jsonwav.tar.gz"
+member = "nsynth-test/audio/bass_synthetic_068-045-100.wav"
+bandlimit_hz = 7600.0
+licence = "cc-by"
+hybrid_ok = false
+

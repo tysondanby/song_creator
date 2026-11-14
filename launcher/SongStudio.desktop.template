@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Song Studio
+Comment=Generate and render music with AI
+Exec=@ROOT@/launcher/SongStudio.sh
+Icon=@ROOT@/launcher/icon.svg
+Terminal=true
+Categories=AudioVideo;Audio;Music;

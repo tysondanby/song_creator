@@ -1,0 +1,44 @@
+{
+  "body": {
+    "bars": 1,
+    "layers": [
+      {
+        "ref": "rhythm-groove"
+      },
+      {
+        "ref": "phrase-riff"
+      },
+      {
+        "ref": "harmony-pad"
+      }
+    ],
+    "tracks": []
+  },
+  "context": [],
+  "created": "2026-11-14T04:10:59Z",
+  "format": "synthengine-element",
+  "generated_by": {},
+  "id": "verse-1",
+  "key": null,
+  "kind": "verse",
+  "name": "Verse",
+  "style_prompt": "",
+  "timing": {
+    "length_beats": 7.0,
+    "meter": [
+      {
+        "bar": 1,
+        "den": 4,
+        "num": 7
+      }
+    ],
+    "tempo": [
+      {
+        "beat": 0.0,
+        "bpm": 118.0,
+        "ramp": false
+      }
+    ]
+  },
+  "version": 1
+}

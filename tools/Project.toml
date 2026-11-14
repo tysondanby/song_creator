@@ -1,0 +1,7 @@
+[deps]
+CairoMakie = "13f3f980-e62b-5c42-98c6-ff1f3baf88f0"
+Downloads = "f43a241f-c20a-4ad4-852c-f6b1247861c6"
+Optim = "429524aa-4258-5aef-a3af-852621145aeb"
+SynthEngine = "2f9f6667-426b-46ee-b0dc-a97d087bdf9c"
+TOML = "fa267f1f-6049-4f14-aa54-33bafae1ed76"
+WAV = "8149f6b0-98f6-5db9-b78f-408fbbb8ef88"

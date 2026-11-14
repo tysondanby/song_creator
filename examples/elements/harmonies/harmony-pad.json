@@ -1,0 +1,52 @@
+{
+  "body": {
+    "instrument": "synth_pad",
+    "progression": [
+      {
+        "chord": "Em",
+        "d": 3.0,
+        "t": 0
+      },
+      {
+        "chord": "C",
+        "d": 2.0,
+        "t": 3.0
+      },
+      {
+        "chord": "D",
+        "d": 2.0,
+        "t": 5.0
+      }
+    ]
+  },
+  "context": [],
+  "created": "2026-11-14T04:10:59Z",
+  "format": "synthengine-element",
+  "generated_by": {},
+  "id": "harmony-pad",
+  "key": {
+    "mode": "aeolian",
+    "root": "E"
+  },
+  "kind": "harmony",
+  "name": "Em–C–D",
+  "style_prompt": "",
+  "timing": {
+    "length_beats": 7.0,
+    "meter": [
+      {
+        "bar": 1,
+        "den": 4,
+        "num": 7
+      }
+    ],
+    "tempo": [
+      {
+        "beat": 0.0,
+        "bpm": 118.0,
+        "ramp": false
+      }
+    ]
+  },
+  "version": 1
+}

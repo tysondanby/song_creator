@@ -1,0 +1,52 @@
+body.ss main { display: grid; grid-template-columns: minmax(340px, 1fr) minmax(360px, 1.3fr) 280px; gap: 12px; padding: 12px; align-items: start; min-height: 0; }
+@media (max-width: 1100px) { body.ss main { grid-template-columns: 1fr; } }
+.ss .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; }
+.ss h2 { font-size: 13px; margin: 14px 0 8px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); }
+.ss h2:first-child { margin-top: 0; }
+.ss textarea { width: 100%; background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 8px; font: inherit; color: inherit; resize: vertical; }
+.ss .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin: 6px 0; }
+.ss .muted, .muted { color: var(--muted); }
+.group.right { margin-left: auto; }
+a.btn { display: inline-block; text-decoration: none; color: inherit; border: 1px solid var(--line); border-radius: 6px; padding: 4px 8px; background: var(--panel); }
+a.btn:hover, label.btn:hover { border-color: var(--accent); }
+.kinds { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+.kind { text-align: left; padding: 8px; border-radius: 8px; line-height: 1.25; }
+.kind b { display: block; text-transform: capitalize; }
+.kind small { color: var(--muted); font-size: 11px; }
+.kind.sel { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+.kind.sel small { color: inherit; opacity: .85; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 6px; }
+.chip { display: inline-flex; gap: 6px; align-items: center; border: 1px solid var(--line); border-radius: 14px; padding: 2px 4px 2px 10px; background: var(--bg); }
+.chip input { border: none; background: transparent; width: 130px; padding: 2px 4px; border-bottom: 1px dashed var(--line); border-radius: 0; }
+.chip button { border: none; background: transparent; padding: 0 6px; }
+.chip .k { color: var(--muted); font-size: 11px; text-transform: uppercase; }
+.opts { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 14px; margin-top: 8px; }
+.opts label { margin: 0; justify-content: space-between; }
+.opts input[type=number] { width: 64px; }
+.status { min-height: 20px; margin-top: 4px; }
+.status.err, .err { color: #c0392b; }
+.cand { border: 1px solid var(--line); border-radius: 10px; padding: 10px; margin-bottom: 10px; }
+.cand.chosen { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent) inset; }
+.cand header { display: flex; gap: 8px; align-items: center; margin-bottom: 6px; }
+.cand header input[type=text] { flex: 1; font-weight: 600; }
+.cand audio { width: 100%; margin: 4px 0; }
+.cand .meta { color: var(--muted); font-size: 12px; margin-bottom: 4px; }
+.cand .warn { color: #b9770e; font-size: 12px; }
+.cand pre { max-height: 220px; overflow: auto; background: var(--bg); padding: 8px; border-radius: 6px; font-size: 11px; }
+.cand .acts { display: flex; gap: 6px; flex-wrap: wrap; }
+.lib-group h4 { margin: 10px 0 4px; font-size: 12px; text-transform: capitalize; color: var(--muted); }
+.lib-item { display: flex; gap: 4px; align-items: center; padding: 3px 0; border-bottom: 1px solid var(--grid); }
+.lib-item .nm { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; cursor: pointer; }
+.lib-item button { padding: 1px 6px; }
+.lib-item .tag { font-size: 10px; color: var(--muted); }
+.modal-bg { position: fixed; inset: 0; background: rgba(0,0,0,.45); display: flex; align-items: center; justify-content: center; z-index: 10; }
+.modal-bg[hidden], .modal[hidden], [hidden] { display: none !important; }
+.modal { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 18px; width: min(560px, 94vw); max-height: 90vh; overflow: auto; }
+.modal h2 { margin-top: 0; font-size: 16px; text-transform: none; letter-spacing: 0; color: var(--ink); }
+.browser { border: 1px solid var(--line); border-radius: 6px; height: 220px; overflow: auto; margin: 6px 0; }
+.browser div { padding: 3px 8px; cursor: pointer; }
+.browser div:hover { background: var(--bg); }
+.browser .cur { font-weight: 600; cursor: default; background: var(--bg); position: sticky; top: 0; }
+.banner { background: #fff3cd; color: #5c4400; padding: 8px 14px; border-bottom: 1px solid #e8d48b; }
+@media (prefers-color-scheme: dark) { .banner { background: #3a3000; color: #f1deb0; border-color: #6b5a10; } }
+.modal label { display: flex; justify-content: space-between; margin: 8px 0; }

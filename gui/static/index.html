@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SynthEngine Studio</title>
+<link rel="stylesheet" href="style.css">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 16 16%22%3E%3Cpath d=%22M1 9 Q4 1 6 8 T11 8 T15 6%22 fill=%22none%22 stroke=%22%23e2552d%22 stroke-width=%222%22/%3E%3C/svg%3E">
+</head>
+<body>
+<header id="topbar">
+  <div class="brand">SynthEngine <span>Studio</span></div>
+  <a href="create.html" class="group" style="text-decoration:none;color:inherit;border:1px solid var(--accent);border-radius:6px;padding:4px 8px" title="Generate rhythms, phrases, songs with AI">✨ Create with AI</a>
+  <div class="group">
+    <button id="btn-new" title="New project">New</button>
+    <select id="project-list" title="Open a saved project"></select>
+    <input id="project-name" value="untitled" title="Project name (file name in gui/projects/)">
+    <button id="btn-save" title="Save (Ctrl+S)">Save</button>
+  </div>
+  <div class="group transport">
+    <button id="btn-play" class="primary" title="Play / stop (Space)">▶ Play</button>
+    <label title="Play only the section open in the piano roll"><input type="checkbox" id="play-section"> section</label>
+    <label title="Loop section playback"><input type="checkbox" id="play-loop"> loop</label>
+    <span id="position">1:1</span>
+    <span id="render-info"></span>
+  </div>
+  <div class="group">
+    <button id="btn-undo" title="Undo (Ctrl+Z)">↶</button>
+    <button id="btn-redo" title="Redo (Ctrl+Shift+Z)">↷</button>
+    <label class="filebtn" title="Import a MIDI file as a new project">Import MIDI<input type="file" id="midi-file" accept=".mid,.midi" hidden></label>
+    <button id="btn-export-midi">Export MIDI</button>
+    <button id="btn-export-wav" title="Render the whole song, mixed and mastered (24-bit)">Export WAV</button>
+  </div>
+</header>
+
+<nav id="tabs">
+  <button data-view="arrange" class="active">Arrange</button>
+  <button data-view="roll">Piano roll</button>
+  <button data-view="designer">Instruments</button>
+  <button data-view="mixer">Mixer &amp; master</button>
+  <button data-view="json">Project JSON</button>
+  <span class="hint" id="hint"></span>
+</nav>
+
+<main>
+  <aside id="tracks">
+    <h3>Tracks</h3>
+    <div id="track-list"></div>
+    <div class="add-track">
+      <select id="add-track-preset"></select>
+      <button id="btn-add-track">+ Track</button>
+    </div>
+  </aside>
+
+  <section id="view-arrange" class="view active">
+    <div class="row wrap">
+      <div class="panel">
+        <h3>Sections</h3>
+        <div id="section-list"></div>
+        <button id="btn-add-section">+ Section</button>
+      </div>
+      <div class="panel">
+        <h3>Tempo map</h3>
+        <table id="tempo-table" class="mini"></table>
+        <button id="btn-add-tempo">+ Tempo change</button>
+      </div>
+      <div class="panel">
+        <h3>Meter</h3>
+        <table id="meter-table" class="mini"></table>
+        <button id="btn-add-meter">+ Meter change</button>
+      </div>
+      <div class="panel">
+        <h3>Song</h3>
+        <label>Tuning <select id="tuning-system"></select></label>
+        <label>A4 (Hz) <input type="number" id="tuning-a4" step="0.1"></label>
+        <label>Key (0=C … 11=B) <input type="number" id="tuning-root" min="0" max="11"></label>
+        <label>Sample rate <select id="sample-rate"><option>44100</option><option>48000</option><option>96000</option></select></label>
+        <label>Seed <input type="number" id="seed"></label>
+      </div>
+    </div>
+    <p class="hint">Click a section on the left to place it at the end; drag blocks along the timeline (snaps to bars);
+      right-click a block to remove it; double-click to open it in the piano roll.</p>
+    <canvas id="arrange-canvas"></canvas>
+    <div id="arr-inspector" class="panel"></div>
+  </section>
+
+  <section id="view-roll" class="view">
+    <div class="row">
+      <label>Section <select id="roll-section"></select></label>
+      <label>Track <select id="roll-track"></select></label>
+      <label>Snap <select id="roll-snap"><option value="1">1</option><option value="0.5">1/2</option>
+        <option value="0.25" selected>1/4</option><option value="0.3333333333">1/3</option><option value="0.125">1/8</option>
+        <option value="0.1666666667">1/6</option><option value="0">off</option></select></label>
+      <label>Zoom <input type="range" id="roll-zoom" min="10" max="200" value="60"></label>
+      <label><input type="checkbox" id="roll-audition" checked> audition</label>
+      <button id="btn-roll-play-clip" title="Play just this clip">▶ clip</button>
+    </div>
+    <div class="roll-wrap">
+      <canvas id="roll-canvas" tabindex="0"></canvas>
+      <canvas id="vel-canvas"></canvas>
+    </div>
+    <div class="row wrap">
+      <div id="note-inspector" class="panel"></div>
+      <div id="clip-inspector" class="panel"></div>
+    </div>
+    <p class="hint">Click to draw · drag to move · drag the right edge to resize · Shift-click to multi-select ·
+      Del deletes · ↑/↓ transposes · Ctrl+C/V copy/paste · drag in the velocity lane to set velocity.</p>
+  </section>
+
+  <section id="view-designer" class="view">
+    <div class="row wrap">
+      <label>Instrument <select id="des-source"></select></label>
+      <label>Profile <select id="des-profile"></select></label>
+      <label title="Synthesis model (switching keeps the preset's other settings)">Model <select id="des-model"></select></label>
+      <label>Velocity <input type="range" id="des-vel" min="0.05" max="1" step="0.01" value="0.8"></label>
+      <label>Length (s) <input type="number" id="des-dur" min="0.05" max="10" step="0.05" value="0.8"></label>
+      <button id="btn-des-apply" title="Store these settings as a project instrument">Save to project</button>
+      <button id="btn-des-reset">Reset to preset</button>
+      <span id="des-info"></span>
+    </div>
+    <div id="keyboard"></div>
+    <div class="row wrap">
+      <div class="panel grow"><h3>Spectrum</h3><canvas id="spec-canvas" class="plot"></canvas></div>
+      <div class="panel grow"><h3>Spectrogram</h3><canvas id="sgram-canvas" class="plot"></canvas></div>
+      <div class="panel grow"><h3>Envelope</h3><canvas id="env-canvas" class="plot"></canvas></div>
+    </div>
+    <div id="des-params" class="params"></div>
+    <div class="row wrap">
+      <div class="panel grow" id="des-tables"></div>
+      <div class="panel grow"><h3>Effects (insert chain)</h3><div id="des-effects"></div>
+        <select id="des-fx-add"></select> <button id="btn-des-fx-add">+ Effect</button></div>
+    </div>
+  </section>
+
+  <section id="view-mixer" class="view">
+    <div class="row wrap">
+      <div class="panel grow"><h3>Buses</h3><div id="bus-table"></div>
+        <button id="btn-mixer-custom">Customize mixer</button> <button id="btn-mixer-default">Use default mixer</button></div>
+      <div class="panel"><h3>Master</h3>
+        <label>Target loudness (LUFS) <input type="number" id="m-lufs" step="0.5"></label>
+        <label>True-peak ceiling (dBTP) <input type="number" id="m-ceiling" step="0.1"></label>
+        <label>Bit depth <select id="m-bits"><option>16</option><option>24</option><option>32</option></select></label>
+      </div>
+    </div>
+  </section>
+
+  <section id="view-json" class="view">
+    <p class="hint">The project as stored on disk — the same file Julia scripts read and write with
+      <code>load_project</code> / <code>save_project</code>. Edit and press Apply.</p>
+    <textarea id="json-text" spellcheck="false"></textarea>
+    <div class="row"><button id="btn-json-apply" class="primary">Apply</button> <span id="json-msg"></span></div>
+  </section>
+</main>
+<div id="toast"></div>
+<script src="app.js"></script>
+</body>
+</html>

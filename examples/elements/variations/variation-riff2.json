@@ -1,0 +1,56 @@
+{
+  "body": {
+    "base": {
+      "ref": "phrase-riff"
+    },
+    "result": {
+      "instrument": "electric_bass",
+      "notes": [
+        {
+          "d": 1.0,
+          "p": "E2",
+          "t": 0.0
+        },
+        {
+          "d": 1.0,
+          "p": "D3",
+          "t": 3.0
+        },
+        {
+          "d": 2.0,
+          "p": "B2",
+          "t": 5.0
+        }
+      ]
+    },
+    "result_kind": "phrase",
+    "transform": "free"
+  },
+  "context": [],
+  "created": "2026-11-14T04:10:59Z",
+  "format": "synthengine-element",
+  "generated_by": {},
+  "id": "variation-riff2",
+  "key": null,
+  "kind": "variation",
+  "name": "Riff, answered",
+  "style_prompt": "",
+  "timing": {
+    "length_beats": 7.0,
+    "meter": [
+      {
+        "bar": 1,
+        "den": 4,
+        "num": 7
+      }
+    ],
+    "tempo": [
+      {
+        "beat": 0.0,
+        "bpm": 118.0,
+        "ramp": false
+      }
+    ]
+  },
+  "version": 1
+}
