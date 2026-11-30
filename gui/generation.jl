@@ -56,7 +56,7 @@ function provider_from_settings(s::AbstractDict)
     p == "local_llm" && return LocalLLM(string(get(s, "base_url", "http://localhost:11434/v1")), string(get(s, "local_model", "")),
                                         get(ENV, "SONGSTUDIO_LOCAL_API_KEY", ""), 300.0)
     p == "mock" && return MockProvider()
-    return ClaudeCLI(string(get(s, "model", "haiku")), 180.0)
+    return ClaudeCLI(string(get(s, "model", "Sonnet")), 180.0)
 end
 
 "Result of one LLM call: parsed JSON object + usage info."
