@@ -6,7 +6,9 @@
 # JSON in gui/projects/ (the same format Julia scripts read/write with `load_project` /
 # `save_project`).
 
-using SynthEngine, SynthEngine.Instruments, HTTP, Base64, Sockets
+using SynthEngine, SynthEngine.Instruments, HTTP, Base64
+using LocalWebApp: App, error_response, file_response, open_browser, query, route!, serve
+import LocalWebApp
 const SE = SynthEngine
 const JSON = SE.JSON
 
@@ -20,10 +22,8 @@ mkpath(PROJECTS)
 # ---------------------------------------------------------------------------
 # helpers
 # ---------------------------------------------------------------------------
-json_response(x; status=200) = HTTP.Response(status, ["Content-Type" => "application/json"], JSON.json(SE._sorted(x)))
-error_response(msg; status=400) = json_response(Dict("error" => msg); status=status)
-body_json(req) = JSON.parse(String(req.body); dicttype=Dict{String,Any})
-query(req) = HTTP.queryparams(HTTP.URI(req.target))
+json_response(x; status=200) = LocalWebApp.json_response(SE._sorted(x); status)
+body_json(req) = LocalWebApp.json_body(req)
 
 function wav_bytes(L::AbstractVector, R::Union{Nothing,AbstractVector}, sr; bits=16)
     io = IOBuffer()
@@ -207,17 +207,6 @@ end
 
 api_new(req) = json_response(new_project(name=get(query(req), "name", "Untitled")).doc)
 
-const MIME = Dict(".html" => "text/html; charset=utf-8", ".js" => "application/javascript", ".css" => "text/css",
-                  ".svg" => "image/svg+xml", ".png" => "image/png", ".json" => "application/json")
-
-function serve_static(req)
-    path = HTTP.URI(req.target).path
-    path == "/" && (path = "/index.html")
-    f = normpath(joinpath(STATIC, lstrip(path, '/')))
-    (startswith(f, STATIC) && isfile(f)) || return HTTP.Response(404, "not found")
-    return HTTP.Response(200, ["Content-Type" => get(MIME, splitext(f)[2], "application/octet-stream")], read(f))
-end
-
 const ROUTES = Dict(
     ("GET", "/api/presets") => api_presets, ("POST", "/api/audition") => api_audition,
     ("GET", "/api/projects") => api_projects, ("GET", "/api/project") => api_project_get,
@@ -229,23 +218,22 @@ const ROUTES = Dict(
 include(joinpath(@__DIR__, "songstudio.jl"))
 merge!(ROUTES, SS_ROUTES)
 
-function handle(req::HTTP.Request)
-    LAST_REQUEST[] = time()
-    path = HTTP.URI(req.target).path
-    h = get(ROUTES, (req.method, path), nothing)
-    h === nothing && return req.method == "GET" ? serve_static(req) : HTTP.Response(404, "not found")
-    try
-        return h(req)
-    catch err
-        @error "request failed" path exception = (err, catch_backtrace())
-        return error_response(sprint(showerror, err); status=500)
+function build_app()
+    app = App(; static=STATIC, on_request=_ -> LAST_REQUEST[] = time())
+    for ((method, path), handler) in ROUTES
+        route!(handler, app, method, path)
     end
+    return app
 end
 
-"Start the GUI server (returns the server; `close(server)` stops it)."
-function start(; port::Integer=8765, host="127.0.0.1")
-    println("SynthEngine GUI → http://localhost:$port  (Ctrl+C to stop)")
-    return HTTP.serve!(handle, host, port)
+"""
+Start the GUI server on the first free port from `port`, trying `try_ports` of them. Only this
+computer can connect. `close(server)` stops it.
+"""
+function start(; port::Integer=8765, try_ports::Integer=1)
+    server = serve(build_app(); port, try_ports)
+    println("SynthEngine GUI → $(server.url)  (Ctrl+C to stop)")
+    return server
 end
 
 "Compile the audition/playback paths so the first click is fast."
@@ -272,10 +260,7 @@ if abspath(PROGRAM_FILE) == @__FILE__
     server = start(; port=port)
     @async warmup()
     if !("--no-browser" in ARGS)
-        try
-            run(`xdg-open http://localhost:$port`; wait=false)
-        catch
-        end
+        open_browser(server.url)
     end
     wait(server)
 end
