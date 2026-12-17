@@ -44,7 +44,7 @@ function default_mixer(; reverb::AbstractEffect=Reverb(t60=1.6, damping=0.45, pr
     s(x) = Dict(:reverb => reverb_send * x)
     buses = [
         Bus(:main; sends=s(1.0)),
-        Bus(:drums; effects=[Compressor(threshold_db=-14, ratio=3, attack=0.004, release=0.12, makeup_db=1.5)], sends=s(0.6)),
+        Bus(:drums; effects=[EQ([(:highshelf, 6000, 0.7, -2.5)]), Compressor(threshold_db=-14, ratio=3, attack=0.004, release=0.12, makeup_db=1.5)], sends=s(0.6)),
         Bus(:bass; effects=[Compressor(threshold_db=-16, ratio=4, attack=0.01, release=0.15, makeup_db=1.0)], sends=s(0.1)),
         Bus(:guitars; effects=[EQ([(:highpass, 70, 0.7, 0)])], sends=s(0.6)),
         Bus(:keys; sends=s(1.0)),

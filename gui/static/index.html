@@ -23,6 +23,7 @@
     <label title="Loop section playback"><input type="checkbox" id="play-loop"> loop</label>
     <span id="position">1:1</span>
     <span id="render-info"></span>
+    <span id="progress" hidden><span id="progress-label"></span><span class="pbar"><span id="progress-bar"></span></span></span>
   </div>
   <div class="group">
     <button id="btn-undo" title="Undo (Ctrl+Z)">↶</button>
@@ -80,7 +81,8 @@
     </div>
     <p class="hint">Click a section on the left to place it at the end; drag blocks along the timeline (snaps to bars);
       right-click a block to remove it; double-click to open it in the piano roll.</p>
-    <canvas id="arrange-canvas"></canvas>
+    <div class="row"><span class="hint">Zoom</span> <button id="arr-zoom-out" title="Zoom out">−</button> <button id="arr-zoom-in" title="Zoom in">+</button> <button id="arr-fit" title="Fit the whole song in view">Fit</button></div>
+    <div id="arrange-scroll"><canvas id="arrange-canvas"></canvas></div>
     <div id="arr-inspector" class="panel"></div>
   </section>
 

@@ -338,15 +338,15 @@ end
 Render a project through its mixer and mastering. With a filename, writes a WAV and
 returns the report; without, returns the mastered stereo buffers.
 """
-function render_project(p::Project, filename::Union{Nothing,AbstractString}=nothing; threads::Bool=true)
+function render_project(p::Project, filename::Union{Nothing,AbstractString}=nothing; threads::Bool=true, progress=nothing)
     score, tempo, _, mx, mst = project_to_score(p)
     song = translate(score, tempo)
     sr = Int(p.doc["sample_rate"])
     if filename !== nothing
         return compile_song(song, filename; sample_rate=sr, mixer=mx, mastering=mst, seed=Int(p.doc["seed"]), threads=threads,
-                            tuning=tuning_from_doc(p))
+                            tuning=tuning_from_doc(p), progress=progress)
     end
-    stems = render_stems(song; sr=sr, seed=Int(p.doc["seed"]), threads=threads, tuning=tuning_from_doc(p))
+    stems = render_stems(song; sr=sr, seed=Int(p.doc["seed"]), threads=threads, tuning=tuning_from_doc(p), progress=progress)
     L, R = mix(stems, mx, sr)
     L, R, _ = master(L, R, sr, mst)
     return L, R

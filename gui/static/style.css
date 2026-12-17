@@ -55,7 +55,8 @@ table.mini input { width: 64px; }
 .section-item input.sname { width: 100px; }
 .section-item input.slen { width: 56px; }
 canvas { display: block; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; }
-#arrange-canvas { width: 100%; height: 260px; margin: 8px 0; }
+#arrange-scroll { overflow-x: auto; margin: 8px 0; border: 1px solid #8883; }
+#arrange-canvas { display: block; height: 260px; }
 .roll-wrap { position: relative; }
 #roll-canvas { width: 100%; height: 440px; outline: none; }
 #vel-canvas { width: 100%; height: 80px; margin-top: 4px; }
@@ -86,3 +87,9 @@ canvas.plot { width: 100%; height: 200px; }
 .fx .fields { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 4px 10px; }
 .fx .fields label { display: flex; justify-content: space-between; margin: 0; font-size: 12px; }
 .fx .fields input { width: 70px; }
+#progress { display: inline-flex; align-items: center; gap: 6px; margin-left: 8px; font-size: 12px; }
+#progress[hidden] { display: none; }
+#progress .pbar { display: inline-block; width: 140px; height: 8px; background: #8884; border-radius: 4px; overflow: hidden; }
+#progress-bar { display: block; height: 100%; width: 0; background: #3b82f6; transition: width .3s; }
+#progress.indeterminate #progress-bar { width: 35%; animation: pslide 1.1s ease-in-out infinite alternate; }
+@keyframes pslide { from { margin-left: 0; } to { margin-left: 65%; } }

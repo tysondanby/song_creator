@@ -152,6 +152,21 @@ function ss_preview(req)
     return wav_response(f, req)
 end
 
+"POST {job, candidate_id} → re-render a (truncated) candidate preview at full length."
+function ss_render_full(req)
+    pf = need_folder()
+    b = parse_body(req)
+    job = get_job(string(get(b, "job", "")))
+    job === nothing && return bad_request("That generation has expired; generate again."; status=404)
+    cid = string(get(b, "candidate_id", ""))
+    occursin(r"^[A-Za-z0-9_\-]+$", cid) || return bad_request("bad id")
+    el = lock(() -> get(job.elements, cid, nothing), job.lock)
+    el === nothing && return bad_request("unknown candidate"; status=404)
+    path = joinpath(pf.root, ".cache", "previews", cid * ".wav")
+    full, trunc = render_preview(el, library_lookup(pf), path; limit=3600.0)
+    return json_response(Dict("audio" => "/api/ss/preview?id=" * cid * "&v=" * string(time_ns()), "duration_s" => full, "truncated" => trunc))
+end
+
 function ss_save(req)
     pf = need_folder()
     b = parse_body(req)
@@ -246,7 +261,7 @@ const _SS_RAW = Dict(
     ("GET", "/api/ss/browse") => ss_browse, ("POST", "/api/ss/folder/open") => ss_folder_open, ("GET", "/api/ss/library") => ss_library,
     ("GET", "/api/ss/element") => ss_element, ("POST", "/api/ss/context/upload") => ss_context_upload,
     ("POST", "/api/ss/generate") => ss_generate, ("GET", "/api/ss/generate/status") => ss_generate_status,
-    ("POST", "/api/ss/generate/cancel") => ss_generate_cancel, ("GET", "/api/ss/preview") => ss_preview,
+    ("POST", "/api/ss/generate/cancel") => ss_generate_cancel, ("GET", "/api/ss/preview") => ss_preview, ("POST", "/api/ss/render_full") => ss_render_full,
     ("POST", "/api/ss/save") => ss_save, ("GET", "/api/ss/element/audio") => ss_element_audio,
     ("POST", "/api/ss/element/delete") => ss_element_delete, ("POST", "/api/ss/element/rename") => ss_element_rename,
     ("POST", "/api/ss/element/to_studio") => ss_to_studio, ("POST", "/api/quit") => ss_quit,

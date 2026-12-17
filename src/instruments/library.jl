@@ -567,7 +567,7 @@ const hihat_closed = register!("hihat_closed", Instrument("Hi-Hat (Closed)", Dru
     profiles=Dict(:open => _hat_t60(0.75), :half_open => _hat_t60(0.25),
                   :pedal => merge(_hat_t60(0.04), d(:click => d(:level => -6.0, :hp => 300.0, :lp => 3000.0, :t60 => 0.01)))),
     percussion=true, volume=0.42))
-const hihat_open = register!("hihat_open", default_profile(hihat_closed, :open; name="Hi-Hat (Open)"))
+const hihat_open = register!("hihat_open", with(default_profile(hihat_closed, :open; name="Hi-Hat (Open)"); volume=hihat_closed.volume * 0.4))
 
 "Inharmonic low/mid cymbal tones (Hz) that ring out under the shimmer, scaled by size."
 _cymbal_tones(base) = [base * r for r in (1.0, 1.43, 1.97, 2.52, 3.11, 3.79, 4.62, 5.53, 6.71)]
@@ -583,7 +583,7 @@ function _cymbal(name, key; fmin, t60, n, level_noise, pan, tilt=1.0, seed=3, be
         :env => d(:attack => 0.0003, :release => 0.09), :ref_midi => 49.0, :pan => pan), extra)
     profiles = Dict{Symbol,Params}(:choke => d(:gate_mode => :gated, :env => d(:attack => 0.0003, :release => 0.07)))
     bell !== nothing && (profiles[:bell] = bell)
-    return register!(key, Instrument(name, DrumModel(); params=p, profiles=profiles, percussion=true, volume=vol))
+    return register!(key, Instrument(name, DrumModel(); params=p, profiles=profiles, percussion=true, volume=vol * 0.63))
 end
 
 const crash_cymbal = _cymbal("Crash Cymbal", "crash_cymbal"; fmin=380.0, t60=2.6, n=200, level_noise=-12.0, pan=-0.45, tone_base=290.0)

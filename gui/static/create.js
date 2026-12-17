@@ -31,6 +31,7 @@ async function api(path, body, opts = {}) {
 
 // ---------------------------------------------------------------- startup
 async function init() {
+  initKeyPickers();
   const st = await api('/api/ss/state');
   S.kinds = st.kinds; S.presets = st.presets; S.settings = st.settings; S.folder = st.folder;
   buildKinds();
@@ -137,10 +138,10 @@ function closeModals() { $('modal-bg').hidden = true; }
 function openSettings() {
   $('modal-bg').hidden = false; $('folder-modal').hidden = true; $('settings-modal').hidden = false;
   const s = S.settings;
-  $('s-provider').value = s.provider; $('s-model').value = s.model; $('s-url').value = s.base_url; $('s-local-model').value = s.local_model || '';
+  $('s-provider').value = s.provider; $('s-model').value = String(s.model || 'haiku').toLowerCase(); $('s-effort').value = s.effort || 'low'; $('s-url').value = s.base_url; $('s-local-model').value = s.local_model || '';
   $('s-result').textContent = '';
 }
-function settingsBody() { return { provider: $('s-provider').value, model: $('s-model').value, base_url: $('s-url').value, local_model: $('s-local-model').value }; }
+function settingsBody() { return { provider: $('s-provider').value, model: $('s-model').value, effort: $('s-effort').value, base_url: $('s-url').value, local_model: $('s-local-model').value }; }
 async function saveSettings() { S.settings = await api('/api/ss/settings', settingsBody()); closeModals(); refreshSettingsBanner(); }
 async function testLLM() {
   $('s-result').textContent = 'Testing…';
@@ -183,6 +184,25 @@ async function uploadContexts(ev) {
 }
 
 // ---------------------------------------------------------------- generate
+const KEY_ROOTS = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
+const KEY_MODES = ['major', 'minor', 'ionian', 'dorian', 'phrygian', 'lydian', 'mixolydian', 'aeolian', 'locrian', 'harmonic_minor', 'melodic_minor', 'major_pentatonic', 'minor_pentatonic', 'blues'];
+function initKeyPickers() {
+  for (const r of KEY_ROOTS) $('o-key').append(new Option(r, r));
+  for (const m of KEY_MODES) $('o-mode').append(new Option(m.replace(/_/g, ' '), m));
+  const play = (what) => {
+    const root = $('o-key').value, mode = $('o-mode').value;
+    if (!root || !mode) return setStatus('Choose a key letter and a type first, then press play.', true);
+    if (S.keyAudio) S.keyAudio.pause();
+    S.keyAudio = new Audio(`/api/key_audition?root=${encodeURIComponent(root)}&mode=${mode}&what=${what}`);
+    S.keyAudio.play().catch((e) => setStatus('Could not play: ' + e.message, true));
+  };
+  $('o-play-chord').onclick = () => play('chord'); $('o-play-scale').onclick = () => play('scale');
+}
+
+function setProgress(f) {
+  const p = $('progress'); if (f === null) { p.hidden = true; return; }
+  p.hidden = false; p.classList.toggle('indeterminate', f < 0); $('progress-bar').style.width = f < 0 ? '' : Math.round(100 * f) + '%';
+}
 function setStatus(msg, isErr = false) { const s = $('status'); s.textContent = msg; s.classList.toggle('err', !!isErr); }
 
 function numOrNull(id) { const v = $(id).value; return v === '' ? null : +v; }
@@ -198,7 +218,7 @@ async function generate() {
   try {
     const r = await api('/api/ss/generate', { kind: S.kind, n: +$('n-out').value, style, context_ids: S.contexts.map((c) => c.id), roles, options });
     S.job = r.job; S.candidates = []; S.chosen.clear(); renderResults();
-    $('btn-generate').disabled = true; $('btn-cancel').hidden = false; setStatus('Starting…');
+    $('btn-generate').disabled = true; $('btn-cancel').hidden = false; setStatus('Starting…'); setProgress(-1);
     S.poll = setInterval(pollJob, 500);
   } catch (e) { setStatus(e.message, true); }
 }
@@ -207,13 +227,14 @@ async function pollJob() {
   try {
     const j = await api('/api/ss/generate/status?job=' + S.job);
     const cost = j.usage && j.usage.cost_usd ? `  ·  ≈ $${j.usage.cost_usd.toFixed(4)}` : '';
-    setStatus((j.message || j.state) + cost, j.state === 'error');
+    setStatus((j.message || j.state) + (j.fraction >= 0 && j.state !== 'done' ? ` (${Math.round(100 * j.fraction)}%)` : '') + cost, j.state === 'error');
+    setProgress(['done', 'error', 'cancelled'].includes(j.state) ? null : (j.fraction ?? -1));
     for (const c of j.candidates) if (!S.candidates.some((x) => x.id === c.id)) { S.candidates.push({ ...c, saved: false }); renderResults(); }
     if (['done', 'error', 'cancelled'].includes(j.state)) {
       clearInterval(S.poll); $('btn-generate').disabled = false; $('btn-cancel').hidden = true;
       if (j.dropped && j.dropped.length) setStatus((j.message || '') + '  (' + [...new Set(j.dropped)].join('; ') + ')' + cost, j.state === 'error');
     }
-  } catch (e) { clearInterval(S.poll); setStatus(e.message, true); $('btn-generate').disabled = false; $('btn-cancel').hidden = true; }
+  } catch (e) { clearInterval(S.poll); setProgress(null); setStatus(e.message, true); $('btn-generate').disabled = false; $('btn-cancel').hidden = true; }
 }
 
 async function cancelJob() { if (S.job) await api('/api/ss/generate/cancel', { job: S.job }); }
@@ -236,10 +257,14 @@ function renderResults() {
     const json = el('pre', { hidden: true, text: '' });
     const card = el('div', { class: 'cand' + (S.chosen.has(c.id) ? ' chosen' : '') },
       el('header', {}, el('b', { text: `#${i + 1}` }), nameIn, el('label', { title: 'Mark to save' }, chk, c.saved ? 'saved' : 'keep')),
-      el('div', { class: 'meta', text: [S.kind, tempo, meter, insts, `${c.note_count} notes`, fmtDur(c.duration_s) + (c.truncated ? ' (preview: first 60 s)' : '')].filter(Boolean).join(' · ') }),
+      el('div', { class: 'meta', text: [S.kind, tempo, meter, insts, `${c.note_count} notes`, fmtDur(c.duration_s) + (c.truncated ? ' (preview is cut short)' : '')].filter(Boolean).join(' · ') }),
       audio,
       ...(c.warnings || []).map((w) => el('div', { class: 'warn', text: '⚠ ' + w })),
       el('div', { class: 'acts' },
+        ...(c.truncated ? [el('button', { text: 'Render full length', title: 'Re-render this option without the preview cut-off', onclick: async (e) => {
+          e.target.disabled = true; setStatus('Rendering the full length…'); setProgress(-1);
+          try { const r = await api('/api/ss/render_full', { job: S.job, candidate_id: c.id }); Object.assign(c, r); setStatus('Full length ready.'); renderResults(); }
+          catch (err) { setStatus(err.message, true); e.target.disabled = false; } finally { setProgress(null); } } })] : []),
         el('button', { text: 'Save…', disabled: c.saved, onclick: () => saveOne(c) }),
         el('button', { text: 'Use as context', title: 'Save it, then add it as context for the next generation', onclick: async () => { const it = await saveOne(c); it && addContext(it); } }),
         el('button', { text: 'View JSON', onclick: async () => { json.hidden = !json.hidden; if (!json.textContent) json.textContent = JSON.stringify(c.element, null, 1); } })),

@@ -550,15 +550,17 @@ Render a Note/Phrase/Composition into stereo stems, one per mixer bus. All stems
 have the same length.
 """
 function render_stems(el::AbstractMusicalElement; sr::Integer=44100, seed::Integer=1, threads::Bool=true,
-                      cache::Bool=true, round_robin::Integer=4, tuning=EQUAL)
+                      cache::Bool=true, round_robin::Integer=4, tuning=EQUAL, progress=nothing)
     settings = RenderSettings(sr=sr, seed=seed, threads=threads, cache=cache, round_robin=round_robin, tuning=Tuning(tuning))
     jobs = flatten(el)
+    ndone = Threads.Atomic{Int}(0)
     chokes = compute_chokes(jobs)
     stems = Stems()
     lk = ReentrantLock()
     function do_job(ji)
         job = jobs[ji]
         L, R = render_phrase(job, settings, chokes, ji)
+        progress === nothing || progress(Threads.atomic_add!(ndone, 1) + 1, length(jobs))
         isempty(L) && return
         i0 = floor(Int, job.start * sr) + 1
         lock(lk) do

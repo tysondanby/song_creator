@@ -214,10 +214,10 @@ mastering chain and write a stereo WAV.
 """
 function compile_song(song::AbstractMusicalElement, filename::AbstractString; sample_rate::Integer=44100,
                       mixer::Mixer=default_mixer(), mastering::Mastering=Mastering(), seed::Integer=1,
-                      threads::Bool=true, verbose::Bool=true, tuning=EQUAL)
+                      threads::Bool=true, verbose::Bool=true, tuning=EQUAL, progress=nothing)
     verbose && println("Compiling song...")
     t0 = time()
-    stems = render_stems(song; sr=sample_rate, seed=seed, threads=threads, tuning=tuning)
+    stems = render_stems(song; sr=sample_rate, seed=seed, threads=threads, tuning=tuning, progress=progress)
     L, R = mix(stems, mixer, sample_rate)
     L, R, report = master(L, R, sample_rate, mastering)
     write_wav(filename, L, R, sample_rate; bits=mastering.bits)

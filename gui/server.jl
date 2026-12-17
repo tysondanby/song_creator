@@ -187,6 +187,96 @@ function api_export_wav(req)
                                "Content-Disposition" => "attachment; filename=\"$(safe_name(p.doc["name"])).wav\""], data)
 end
 
+# --- background export with progress -------------------------------------------------
+mutable struct ExportJob
+    fraction::Float64
+    state::String            # running | done | error
+    message::String
+    name::String
+    data::Vector{UInt8}
+end
+const EXPORTS = Dict{String,ExportJob}()
+const EXPORTS_LOCK = ReentrantLock()
+
+"POST project JSON → {job}; poll /api/export/status?job=, fetch /api/export/result?job="
+function api_export_start(req)
+    p = SE.parse_project(String(req.body))
+    id = string(rand(UInt64); base=16)
+    job = ExportJob(0.0, "running", "Rendering…", safe_name(p.doc["name"]), UInt8[])
+    lock(EXPORTS_LOCK) do
+        length(EXPORTS) > 8 && empty!(EXPORTS)
+        EXPORTS[id] = job
+    end
+    Threads.@spawn try
+        f = tempname() * ".wav"
+        SE.render_project(p, f; progress=(i, n) -> (job.fraction = 0.9 * i / n))
+        job.message = "Writing file…"; job.fraction = 0.97
+        job.data = read(f); rm(f)
+        job.fraction = 1.0; job.state = "done"
+    catch e
+        @error "export failed" exception = (e, catch_backtrace())
+        job.state = "error"; job.message = sprint(showerror, e)
+    end
+    return json_response(Dict("job" => id))
+end
+
+function api_export_status(req)
+    job = lock(() -> get(EXPORTS, get(query(req), "job", ""), nothing), EXPORTS_LOCK)
+    job === nothing && return error_response("no such export"; status=404)
+    return json_response(Dict("fraction" => job.fraction, "state" => job.state, "message" => job.message))
+end
+
+function api_export_result(req)
+    job = lock(() -> get(EXPORTS, get(query(req), "job", ""), nothing), EXPORTS_LOCK)
+    (job === nothing || job.state != "done") && return error_response("export not ready"; status=404)
+    return HTTP.Response(200, ["Content-Type" => "audio/wav", "Content-Disposition" => "attachment; filename=\"$(job.name).wav\""], job.data)
+end
+
+# --- key audition: a precompiled chord or scale ----------------------------------------
+const KEY_ROOTS = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"]
+const KEY_CACHE = Dict{String,Vector{UInt8}}()
+
+"Scale/mode names offered in the key drop-down (display order)."
+const KEY_MODES = ["major", "minor", "ionian", "dorian", "phrygian", "lydian", "mixolydian", "aeolian", "locrian",
+                   "harmonic_minor", "melodic_minor", "major_pentatonic", "minor_pentatonic", "blues"]
+
+"GET ?root=E&mode=aeolian&what=chord|scale → WAV (piano). Chord = stacked 1-3-5 of the scale."
+function api_key_audition(req)
+    q = query(req)
+    root = get(q, "root", "C"); mode = get(q, "mode", "major"); what = get(q, "what", "chord")
+    root in KEY_ROOTS || return error_response("unknown key $root")
+    mode in KEY_MODES || return error_response("unknown mode $mode")
+    what in ("chord", "scale") || return error_response("what must be chord or scale")
+    ck = join((root, mode, what), "|")
+    data = lock(EXPORTS_LOCK) do
+        get(KEY_CACHE, ck, nothing)
+    end
+    if data === nothing
+        r = 48 + (findfirst(==(root), KEY_ROOTS) - 1)            # octave 3
+        steps = SE.SCALES[Symbol(mode)]
+        inst = PRESETS["piano"]
+        notes = if what == "chord"
+            [(0.0, r + s) for s in (steps[1], steps[min(3, end)], steps[min(5, end)], 12)]
+        else
+            [(0.4 * (i - 1), r + s) for (i, s) in enumerate(vcat(steps, 12))]
+        end
+        dur = what == "chord" ? 2.0 : 0.6
+        parts = [(t0, render_note(inst, Float64(p), dur, 0.75)) for (t0, p) in notes]
+        n = maximum(round(Int, t0 * SR) + length(x) for (t0, x) in parts)
+        y = zeros(n)
+        for (t0, x) in parts
+            i0 = round(Int, t0 * SR)
+            @views y[i0+1:i0+length(x)] .+= x
+        end
+        pk = maximum(abs, y); pk > 0.8 && (y .*= 0.8 / pk)
+        data = wav_bytes(y, nothing, SR)
+        lock(EXPORTS_LOCK) do
+            KEY_CACHE[ck] = data
+        end
+    end
+    return HTTP.Response(200, ["Content-Type" => "audio/wav"], data)
+end
+
 function api_import_midi(req)
     f = tempname() * ".mid"
     write(f, Vector{UInt8}(codeunits(String(req.body))))
@@ -222,7 +312,9 @@ const ROUTES = Dict(
     ("GET", "/api/presets") => api_presets, ("POST", "/api/audition") => api_audition,
     ("GET", "/api/projects") => api_projects, ("GET", "/api/project") => api_project_get,
     ("POST", "/api/project") => api_project_save, ("POST", "/api/render") => api_render,
-    ("POST", "/api/export/wav") => api_export_wav, ("POST", "/api/import/midi") => api_import_midi,
+    ("POST", "/api/export/wav") => api_export_wav, ("POST", "/api/export/start") => api_export_start,
+    ("GET", "/api/export/status") => api_export_status, ("GET", "/api/export/result") => api_export_result,
+    ("GET", "/api/key_audition") => api_key_audition, ("POST", "/api/import/midi") => api_import_midi,
     ("POST", "/api/export/midi") => api_export_midi, ("GET", "/api/new") => api_new,
 )
 

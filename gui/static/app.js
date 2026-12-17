@@ -21,6 +21,11 @@ const noteName = (m) => NOTE_NAMES[((Math.round(m) % 12) + 12) % 12] + (Math.flo
 const clone = (x) => JSON.parse(JSON.stringify(x));
 const css = (name) => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
 
+function setProgress(f, label = '') {
+  const p = $('progress'); if (f === null) { p.hidden = true; return; }
+  p.hidden = false; p.classList.toggle('indeterminate', f < 0);
+  $('progress-label').textContent = label; $('progress-bar').style.width = f < 0 ? '' : Math.round(100 * f) + '%';
+}
 function toast(msg, ms = 2500) {
   const t = $('toast'); t.textContent = msg; t.classList.add('show');
   clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove('show'), ms);
@@ -208,8 +213,11 @@ function fitCanvas(c) { const r = c.getBoundingClientRect(), d = window.devicePi
 function drawArrange() {
   const c = $('arrange-canvas'); if (!c.offsetParent) return;
   const end = Math.max(arrangementEnd() + 16, 64);
+  const box = $('arrange-scroll');
+  if (ARR.zoom == null) ARR.zoom = 8;                       // pixels per beat; the view scrolls sideways when wider than the window
+  ARR.pxPerBeat = ARR.zoom;
+  c.style.width = Math.max(box.clientWidth, Math.ceil(20 + end * ARR.pxPerBeat)) + 'px';
   const [g, W, H] = fitCanvas(c);
-  ARR.pxPerBeat = Math.max(2, Math.min(24, (W - 20) / end));
   const px = (b) => 10 + b * ARR.pxPerBeat;
   g.clearRect(0, 0, W, H);
   g.font = '11px system-ui'; g.fillStyle = css('--muted');
@@ -242,6 +250,8 @@ function drawArrange() {
 function drawPlayheadArr(g, H, px) {
   if (!S.audio.playing) return;
   const b = currentBeat(); g.strokeStyle = css('--sel'); g.beginPath(); g.moveTo(px(b), 0); g.lineTo(px(b), H); g.stroke();
+  const box = $('arrange-scroll'), x = px(b);       // keep the playhead in view while playing
+  if (x < box.scrollLeft || x > box.scrollLeft + box.clientWidth - 40) box.scrollLeft = Math.max(0, x - 60);
 }
 function arrHit(x, y) {
   const b = (x - 10) / ARR.pxPerBeat;
@@ -251,6 +261,9 @@ function arrHit(x, y) {
 function snapToBar(beat) { let best = 0, bd = Infinity; for (const bs of barStarts(beat + 64)) { const d = Math.abs(bs.pos - beat); if (d < bd) { bd = d; best = bs.pos; } } return best; }
 function setupArrange() {
   const c = $('arrange-canvas');
+  const zoom = (f) => { const box = $('arrange-scroll'), mid = (box.scrollLeft + box.clientWidth / 2 - 10) / ARR.pxPerBeat; ARR.zoom = Math.max(1, Math.min(64, ARR.zoom * f)); drawArrange(); box.scrollLeft = Math.max(0, 10 + mid * ARR.zoom - box.clientWidth / 2); };
+  $('arr-zoom-in').onclick = () => zoom(1.5); $('arr-zoom-out').onclick = () => zoom(1 / 1.5);
+  $('arr-fit').onclick = () => { ARR.zoom = Math.max(1, ($('arrange-scroll').clientWidth - 20) / Math.max(arrangementEnd() + 16, 64)); drawArrange(); };
   c.addEventListener('mousedown', (e) => {
     const r = c.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top, i = arrHit(x, y);
     S.arrSel = i >= 0 ? i : null; renderArrInspector(); drawArrange();
@@ -552,7 +565,7 @@ function currentBeat() { if (!S.audio.playing) return 0; const t = S.audio.ctx.c
 function stop() {
   S.audio.token = null;
   for (const src of (S.audio.srcs || []).concat(S.audio.src ? [S.audio.src] : [])) { try { src.stop(); } catch (e) { /* already stopped */ } }
-  S.audio.playing = false; S.audio.src = null; S.audio.srcs = []; cancelAnimationFrame(S.audio.raf); $('btn-play').textContent = '▶ Play';
+  setProgress(null); S.audio.playing = false; S.audio.src = null; S.audio.srcs = []; cancelAnimationFrame(S.audio.raf); $('btn-play').textContent = '▶ Play';
   drawRoll(); drawArrange();
 }
 function startTicker() {
@@ -568,7 +581,7 @@ async function playProgressive() {
   const ctx = actx(), token = {}, end = arrangementEnd();
   if (end <= 0) { toast('Nothing arranged yet — click a section to place it.'); return; }
   S.audio.token = token; S.audio.srcs = [];
-  $('btn-play').textContent = '… rendering';
+  $('btn-play').textContent = '… rendering'; setProgress(0, 'Rendering song');
   let from = 0, gain = null, when = 0, first = true;
   const t0 = performance.now();
   try {
@@ -578,6 +591,7 @@ async function playProgressive() {
       const r = await api(url, { method: 'POST', body: JSON.stringify(P()) });
       if (S.audio.token !== token) return;
       gain = +r.headers.get('X-Gain'); const ended = r.headers.get('X-End') === '1';
+      setProgress(Math.min(1, (from + WINDOW) / end), 'Rendering song');
       const ab = await ctx.decodeAudioData(await r.arrayBuffer());
       if (S.audio.token !== token) return;
       const src = ctx.createBufferSource(); src.buffer = ab; src.connect(ctx.destination);
@@ -589,11 +603,11 @@ async function playProgressive() {
         startTicker(); first = false;
       }
       src.start(when); S.audio.srcs.push(src); when += ab.duration;
-      if (ended || last) { src.onended = () => { if (S.audio.token === token) stop(); }; break; }
+      if (ended || last) { setProgress(null); src.onended = () => { if (S.audio.token === token) stop(); }; break; }
       from += WINDOW;
       while (S.audio.token === token && when - ctx.currentTime > AHEAD) await new Promise((res) => setTimeout(res, 200));
     }
-  } catch (e) { stop(); toast('Render failed: ' + e.message, 5000); }
+  } catch (e) { setProgress(null); stop(); toast('Render failed: ' + e.message, 5000); }
 }
 
 async function renderRange(from, to, projectOverride) {
@@ -897,7 +911,7 @@ function wire() {
     e.target.value = '';
   };
   $('btn-export-midi').onclick = () => download('/api/export/midi', S.name + '.mid');
-  $('btn-export-wav').onclick = () => { toast('Rendering the full song…', 8000); download('/api/export/wav', S.name + '.wav'); };
+  $('btn-export-wav').onclick = exportWav;
   document.addEventListener('keydown', (e) => {
     if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA' || e.target.tagName === 'SELECT') return;
     if (e.code === 'Space') { e.preventDefault(); playSection(false); }
@@ -912,6 +926,26 @@ async function save() {
   try { await api('/api/project?name=' + encodeURIComponent(S.name), { method: 'POST', body: JSON.stringify(P()) }); toast('Saved gui/projects/' + S.name + '.json'); refreshProjectList(); }
   catch (e) { toast('Save failed: ' + e.message, 5000); }
 }
+async function exportWav() {
+  const btn = $('btn-export-wav'); btn.disabled = true; setProgress(0, 'Exporting');
+  try {
+    const { job } = await (await api('/api/export/start', { method: 'POST', body: JSON.stringify(P()) })).json();
+    for (;;) {
+      await new Promise((res) => setTimeout(res, 400));
+      const s = await getJSON('/api/export/status?job=' + job);
+      if (s.state === 'error') throw new Error(s.message);
+      setProgress(s.fraction, s.fraction >= 0.9 ? 'Mastering' : 'Rendering ' + Math.round(100 * s.fraction) + '%');
+      if (s.state === 'done') break;
+    }
+    setProgress(1, 'Downloading');
+    const blob = await (await api('/api/export/result?job=' + job)).blob();
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = (S.name || 'song') + '.wav';
+    document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 10000);
+    toast('Exported ' + a.download, 4000);
+  } catch (e) { toast('Export failed: ' + e.message, 5000); }
+  finally { setProgress(null); btn.disabled = false; }
+}
+
 async function download(path, filename) {
   try { const r = await api(path, { method: 'POST', body: JSON.stringify(P()) }); const blob = await r.blob(); const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = filename; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); }
   catch (e) { toast('Export failed: ' + e.message, 5000); }

@@ -238,7 +238,7 @@ end
 
 # --- settings (outside project folders; never contains project content) -----
 settings_path() = joinpath(get(ENV, "XDG_CONFIG_HOME", joinpath(homedir(), ".config")), "songstudio", "settings.json")
-const DEFAULT_SETTINGS = Dict{String,Any}("provider" => "claude_cli", "model" => "haiku", "base_url" => "http://localhost:11434/v1",
+const DEFAULT_SETTINGS = Dict{String,Any}("provider" => "claude_cli", "model" => "haiku", "effort" => "low", "base_url" => "http://localhost:11434/v1",
                                           "local_model" => "", "n_outputs" => 3, "last_folder" => "", "recent" => Any[])
 
 function load_settings()

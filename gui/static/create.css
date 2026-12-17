@@ -50,3 +50,7 @@ a.btn:hover, label.btn:hover { border-color: var(--accent); }
 .banner { background: #fff3cd; color: #5c4400; padding: 8px 14px; border-bottom: 1px solid #e8d48b; }
 @media (prefers-color-scheme: dark) { .banner { background: #3a3000; color: #f1deb0; border-color: #6b5a10; } }
 .modal label { display: flex; justify-content: space-between; margin: 8px 0; }
+.progress { height: 8px; background: #8884; border-radius: 4px; overflow: hidden; margin: 4px 0; }
+.progress .bar { height: 100%; width: 0; background: #3b82f6; transition: width .3s; }
+.progress.indeterminate .bar { width: 35%; animation: slide 1.1s ease-in-out infinite alternate; }
+@keyframes slide { from { margin-left: 0; } to { margin-left: 65%; } }

@@ -14,7 +14,7 @@ const SE = SynthEngine
 const JSON = SE.JSON
 
 const MAX_PROMPT_TOKENS = 60_000
-const PREVIEW_SECONDS = 60.0
+const PREVIEW_SECONDS = 600.0      # previews longer than this are cut (use "Render full" for those)
 const KIND_DESCRIPTIONS = Dict(
     "rhythm" => "a drum/percussion pattern (lanes of hits, one percussion instrument per lane)",
     "phrase" => "a melodic or bass line for exactly ONE pitched instrument",
@@ -32,7 +32,9 @@ abstract type LLMProvider end
 struct ClaudeCLI <: LLMProvider
     model::String
     timeout::Float64
+    effort::String
 end
+ClaudeCLI(model::AbstractString, timeout::Real) = ClaudeCLI(String(model), Float64(timeout), "low")
 struct LocalLLM <: LLMProvider
     base_url::String
     model::String
@@ -44,7 +46,7 @@ struct MockProvider <: LLMProvider end
 provider_name(::ClaudeCLI) = "claude_cli"
 provider_name(::LocalLLM) = "local_llm"
 provider_name(::MockProvider) = "mock"
-model_name_of(p::ClaudeCLI) = p.model
+model_name_of(p::ClaudeCLI) = string(p.model, " (", p.effort, ")")
 model_name_of(p::LocalLLM) = p.model
 model_name_of(::MockProvider) = "mock"
 model_name_of(::LLMProvider) = "model"
@@ -56,7 +58,9 @@ function provider_from_settings(s::AbstractDict)
     p == "local_llm" && return LocalLLM(string(get(s, "base_url", "http://localhost:11434/v1")), string(get(s, "local_model", "")),
                                         get(ENV, "SONGSTUDIO_LOCAL_API_KEY", ""), 300.0)
     p == "mock" && return MockProvider()
-    return ClaudeCLI(string(get(s, "model", "Sonnet")), 180.0)
+    effort = string(get(s, "effort", "low"))
+    effort in ("low", "medium", "high", "xhigh", "max") || (effort = "low")
+    return ClaudeCLI(string(get(s, "model", "haiku")), effort in ("high", "xhigh", "max") ? 600.0 : 300.0, effort)
 end
 
 "Result of one LLM call: parsed JSON object + usage info."
@@ -96,7 +100,7 @@ end
 
 function complete(p::ClaudeCLI, system::AbstractString, user::AbstractString, schema::AbstractDict)
     Sys.which("claude") === nothing && throw(ErrorException("The `claude` CLI was not found on PATH. Install Claude Code, or choose a local LLM in Settings."))
-    args = ["claude", "-p", "--model", p.model, "--effort", "low", "--tools", "", "--no-session-persistence",
+    args = ["claude", "-p", "--model", p.model, "--effort", p.effort, "--tools", "", "--no-session-persistence",
             "--disable-slash-commands", "--output-format", "json", "--json-schema", JSON.json(schema),
             "--append-system-prompt", system]
     cmd = Cmd(Cmd(args); dir=tempdir())          # run outside the repo so no project instructions are loaded
@@ -141,7 +145,7 @@ function test_provider(p::ClaudeCLI)
     Sys.which("claude") === nothing && return (false, "The `claude` CLI was not found on PATH.")
     try
         r = complete(p, "You reply with JSON.", "Return {\"ok\": true}.", Dict("type" => "object", "properties" => Dict("ok" => Dict("type" => "boolean")), "required" => ["ok"]))
-        return (true, "Claude CLI works (model $(p.model))" * (r.usage["cost_usd"] === nothing ? "" : ", cost \$$(round(r.usage["cost_usd"]; digits=4))"))
+        return (true, "Claude CLI works (model $(p.model), effort $(p.effort))" * (r.usage["cost_usd"] === nothing ? "" : ", cost \$$(round(r.usage["cost_usd"]; digits=4))"))
     catch e
         return (false, sprint(showerror, e))
     end
@@ -207,9 +211,9 @@ const BODY_HELP = Dict(
     "phrase" => "body = {instrument:<ONE pitched preset>, profile?:<profile name>, notes:[{t,d,p,v}]}. p is a note name like \"E3\" or a MIDI number.",
     "harmony" => "body = {instrument?:<pitched preset, default piano>, progression:[{t,d,chord}]} with chord symbols like Em, C, D, F#m7, Bbmaj7, Asus4, G5.",
     "variation" => "body = {base:{ref:<context id>}, transform:<short word>, result_kind:<rhythm|phrase|harmony|connective>, result:<a COMPLETE body of that kind>}. Example for result_kind phrase: result = {\"instrument\":\"electric_bass\",\"notes\":[{\"t\":0,\"d\":1,\"p\":\"E2\",\"v\":0.8}]}; for rhythm: {\"lanes\":[{\"instrument\":\"kick_drum\",\"hits\":[{\"t\":0,\"d\":0.25,\"v\":0.9}]}]}. result has ONLY the body fields (no id/name/timing/parts).",
-    "connective" => "body = {role:fill|riser|transition|intro|outro|bridge, tracks:[{instrument, notes:[{t,d,p,v}]}]}. Keep it short (≤ 8 bars).",
-    "chorus" => "body = {bars, tracks:[{instrument, notes}], layers:[{ref:<context id>, offset?, transpose?}]}. Prefer layering the context elements and add new tracks only where useful.",
-    "verse" => "body = {bars, tracks:[{instrument, notes}], layers:[{ref:<context id>, offset?, transpose?}]}. Prefer layering the context elements and add new tracks only where useful.",
+    "connective" => "body = {role:fill|riser|transition|intro|outro|bridge, tracks:[{instrument, notes:[{t,d,p,v}]}]}. Keep it short (≤ 8 bars). Use several instruments (e.g. drums plus bass/harmony/lead) unless the style asks otherwise.",
+    "chorus" => "body = {bars, tracks:[{instrument, notes}], layers:[{ref:<context id>, offset?, transpose?}]}. Write a FULL ARRANGEMENT: layer the context elements AND add your own tracks so that drums/percussion, bass, harmony/chords and a lead or counter-melody are all present (use different instrument keys per track). Never return only drums or only one instrument.",
+    "verse" => "body = {bars, tracks:[{instrument, notes}], layers:[{ref:<context id>, offset?, transpose?}]}. Write a FULL ARRANGEMENT: layer the context elements AND add your own tracks so that drums/percussion, bass, harmony/chords and a lead or counter-melody are all present (use different instrument keys per track). Never return only drums or only one instrument.",
     "song" => "body = {form, sections:[{label, ref:<context id of a verse/chorus/connective/…>, repeat?, transpose?}]}. Build the song ONLY from the context elements.")
 
 function build_system_prompt(kind::AbstractString, n::Integer)
@@ -227,6 +231,7 @@ Each candidate: {name, bpm, meter:[num,den], length_beats, key:{root,mode}, body
 - Stay in the key/mode and meter/tempo of any context elements unless the style prompt says otherwise. Keep notes inside each instrument's register.
 - Use ONLY instrument keys from the catalogue below (exact spelling). Do not output audio, comments, or text outside the JSON.
 - Keep each candidate under 400 notes.
+- For sections (verse, chorus, connective): the result must sound like a whole band, not a single part. Include tracks for several instrument families (percussion, bass, chords/pad, melody) even when the context elements only contain drums.
 - Context elements are shown in a COMPACT format (notes as [t,d,pitch,v] arrays). Your output must NOT use that format: every note is an object {"t":0,"d":1,"p":"E2","v":0.8}, and bodies follow the shapes above exactly.
 
 INSTRUMENT CATALOGUE:
@@ -456,24 +461,30 @@ mutable struct Job
     dropped::Vector{String}
     cancelled::Bool
     lock::ReentrantLock
+    fraction::Float64                  # overall progress 0…1, or -1 when unknown (waiting on the LLM)
 end
-Job() = Job(string(rand(UInt64); base=16), "queued", "", Dict{String,Any}[], Dict{String,Dict{String,Any}}(), Dict{String,Any}(), String[], false, ReentrantLock())
+Job() = Job(string(rand(UInt64); base=16), "queued", "", Dict{String,Any}[], Dict{String,Dict{String,Any}}(), Dict{String,Any}(), String[], false, ReentrantLock(), -1.0)
 
 const JOBS = Dict{String,Job}()
 const JOBS_LOCK = ReentrantLock()
 const RENDER_LOCK = ReentrantLock()      # one preview render at a time (RAM); rendering is itself threaded
 
-job_set!(j::Job, state, msg) = lock(() -> (j.state = state; j.message = msg), j.lock)
+function job_set!(j::Job, state, msg)
+    lock(j.lock) do
+        j.state = state; j.message = msg
+        j.fraction = state in ("calling", "queued") ? -1.0 : state == "validating" ? 0.3 : state == "done" ? 1.0 : j.fraction
+    end
+end
 
 "Render an element to a preview WAV (≤ 60 s). Returns the duration of the full element in seconds."
-function render_preview(el::AbstractDict, lib, path::AbstractString)
+function render_preview(el::AbstractDict, lib, path::AbstractString; progress=nothing, limit::Real=PREVIEW_SECONDS)
     p = SE.compile_element(el, lib)
     L, R = lock(RENDER_LOCK) do
-        SE.render_project(p)
+        SE.render_project(p; progress=progress)
     end
     sr = Int(p.doc["sample_rate"])
     full = length(L) / sr
-    nmax = round(Int, PREVIEW_SECONDS * sr)
+    nmax = round(Int, limit * sr)
     if length(L) > nmax
         L, R = L[1:nmax], R[1:nmax]
         fade = min(sr ÷ 4, nmax)
@@ -509,7 +520,9 @@ function start_job!(pf::ProjectFolder, provider::LLMProvider, req::GenRequest)
             cand = Dict{String,Any}("id" => cid, "kind" => req.kind, "name" => el["name"], "valid" => true, "warnings" => warns,
                                     "element" => el, "audio" => nothing, "duration_s" => nothing, "truncated" => false)
             try
-                full, trunc = render_preview(el, lib, path)
+                full, trunc = render_preview(el, lib, path; progress=(k, m) -> lock(job.lock) do
+                    job.fraction = 0.3 + 0.7 * ((i - 1) + k / m) / length(accepted)
+                end)
                 cand["audio"] = "/api/ss/preview?id=" * cid
                 cand["duration_s"] = full
                 cand["truncated"] = trunc
@@ -536,7 +549,7 @@ get_job(id) = lock(() -> get(JOBS, id, nothing), JOBS_LOCK)
 "JSON-able job status."
 function job_status(j::Job)
     lock(j.lock) do
-        Dict{String,Any}("job" => j.id, "state" => j.state, "message" => j.message, "usage" => j.usage, "dropped" => j.dropped,
+        Dict{String,Any}("job" => j.id, "state" => j.state, "message" => j.message, "fraction" => j.fraction, "usage" => j.usage, "dropped" => j.dropped,
                          "candidates" => [Dict{String,Any}(k => v for (k, v) in c) for c in j.candidates])
     end
 end
