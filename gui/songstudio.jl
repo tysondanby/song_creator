@@ -128,20 +128,7 @@ function ss_generate_cancel(req)
     return json_response(Dict("ok" => true))
 end
 
-function wav_response(path, req)
-    data = read(path)
-    headers = ["Content-Type" => "audio/wav", "Accept-Ranges" => "bytes", "Cache-Control" => "no-store"]
-    rng = HTTP.header(req, "Range", "")
-    m = match(r"bytes=(\d*)-(\d*)", rng)
-    if m !== nothing && !isempty(m.captures[1] * m.captures[2])
-        n = length(data)
-        a = isempty(m.captures[1]) ? max(0, n - parse(Int, m.captures[2])) : parse(Int, m.captures[1])
-        z = isempty(m.captures[2]) || isempty(m.captures[1]) ? n - 1 : min(parse(Int, m.captures[2]), n - 1)
-        (a > z || a >= n) && return HTTP.Response(416, ["Content-Range" => "bytes */$n"])
-        return HTTP.Response(206, [headers; "Content-Range" => "bytes $a-$z/$n"], data[a+1:z+1])
-    end
-    return HTTP.Response(200, headers, data)
-end
+wav_response(path, req) = file_response(path, req; headers=["Cache-Control" => "no-store"])
 
 function ss_preview(req)
     pf = need_folder()
