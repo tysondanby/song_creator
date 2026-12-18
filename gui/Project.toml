@@ -1,5 +1,5 @@
 [deps]
 Base64 = "2a0f44e3-6c83-55bd-87e4-b1978d98bd5f"
 HTTP = "cd3eb016-35fb-5094-929b-558a96fad6f3"
-Sockets = "6462fe0b-24de-5631-8697-dd941f90decc"
+LocalWebApp = "9a0b7d03-eb4f-44ea-8882-20170fd3c8fe"
 SynthEngine = "2f9f6667-426b-46ee-b0dc-a97d087bdf9c"

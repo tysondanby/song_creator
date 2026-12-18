@@ -2,7 +2,7 @@
 
 julia_version = "1.12.5"
 manifest_format = "2.0"
-project_hash = "6a684233f37d54c0d8b738a3cf112a6466254583"
+project_hash = "d11e9f8aa19616e5e8bffea01043e8b0da84e3fb"
 
 [[deps.AbstractFFTs]]
 deps = ["LinearAlgebra"]
@@ -207,6 +207,12 @@ version = "1.11.0"
 deps = ["Libdl", "OpenBLAS_jll", "libblastrampoline_jll"]
 uuid = "37e2e46d-f89d-539d-b4ee-838fcccc9c8e"
 version = "1.12.0"
+
+[[deps.LocalWebApp]]
+deps = ["HTTP", "JSON", "Random", "SHA", "Sockets"]
+git-tree-sha1 = "f27014826cd7387f7a2bda2966b7b1c03f1e96ba"
+uuid = "9a0b7d03-eb4f-44ea-8882-20170fd3c8fe"
+version = "0.1.0"
 
 [[deps.LogExpFunctions]]
 deps = ["DocStringExtensions", "IrrationalConstants", "LinearAlgebra"]
